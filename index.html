@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#3c5673">
+<title>海巡考試默背練習室｜隨機抽考版</title>
+<style>
+:root{
+  --bg:#f4f3ef;
+  --card:#ffffff;
+  --ink:#1f2428;
+  --muted:#687078;
+  --line:#e3e0d8;
+  --accent:#3c5673;
+  --accent-dark:#2b3f56;
+  --soft:#edf1f5;
+  --quiz:#fdf3e7;
+  --quiz-accent:#b86b14;
+  --danger:#f8e8e6;
+  --danger-ink:#8a3328;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+}
+header{
+  background:var(--card);
+  border-bottom:1px solid var(--line);
+  padding:14px 16px 10px;
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.head-top{
+  max-width:860px;
+  margin:0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+h1{font-size:19px;margin:0;letter-spacing:.3px}
+.badge-total{
+  background:var(--soft);
+  color:var(--accent-dark);
+  padding:4px 10px;
+  border-radius:99px;
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.tabs{
+  max-width:860px;
+  margin:10px auto 0;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+}
+.tab-btn{
+  border:1px solid var(--line);
+  background:#f8f7f4;
+  color:var(--muted);
+  border-radius:10px;
+  padding:9px 6px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  min-height:42px;
+  transition:.15s;
+}
+.tab-btn.active{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+.tab-btn.quiz-tab.active{
+  background:var(--quiz-accent);
+  border-color:var(--quiz-accent);
+}
+main{max-width:860px;margin:0 auto;padding:12px 14px 24px}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:16px;margin:0 0 8px}
+.small{font-size:13px;color:var(--muted)}
+.panel{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+  margin:12px 0;
+  box-shadow:0 1px 3px rgba(0,0,0,.03);
+}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button,.filelabel{
+  border:0;
+  border-radius:12px;
+  padding:11px 14px;
+  background:var(--accent);
+  color:#fff;
+  font:inherit;
+  font-weight:600;
+  font-size:15px;
+  cursor:pointer;
+  min-height:46px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  text-align:center;
+}
+button:active,.filelabel:active{transform:scale(.98)}
+button.secondary,.filelabel.secondary{background:#eceff3;color:#27313c}
+button.quiz-btn{background:var(--quiz-accent);color:#fff}
+button.danger{background:var(--danger);color:var(--danger-ink)}
+button.sm{min-height:36px;padding:6px 11px;font-size:13px;border-radius:9px}
+input[type=file]{display:none}
+textarea,input,select{
+  font:inherit;
+  font-size:16px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  padding:10px 12px;
+  width:100%;
+  background:#fff;
+  color:var(--ink);
+  min-height:44px;
+}
+textarea{min-height:115px;resize:vertical;line-height:1.6}
+.field{margin:10px 0}
+.field label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  background:var(--soft);
+  color:var(--accent-dark);
+  border-radius:99px;
+  padding:4px 11px;
+  font-size:13px;
+  font-weight:700;
+}
+.pill.quiz-pill{background:var(--quiz);color:var(--quiz-accent)}
+.subject-tag{
+  display:inline-block;
+  font-size:13px;
+  color:var(--accent);
+  font-weight:700;
+  margin:8px 0 4px;
+}
+.question-box{
+  font-size:19px;
+  font-weight:700;
+  line-height:1.65;
+  white-space:pre-wrap;
+  word-break:break-word;
+  padding:4px 0 8px;
+}
+.answer-box{
+  white-space:pre-wrap;
+  word-break:break-word;
+  background:#faf9f6;
+  border:1px solid #e9e6de;
+  border-left:4px solid var(--accent);
+  border-radius:12px;
+  padding:14px;
+  margin-top:12px;
+  font-size:16px;
+  line-height:1.75;
+}
+.answer-box.quiz-ans{border-left-color:var(--quiz-accent)}
+.feedback{
+  padding:14px;
+  border-radius:12px;
+  background:var(--soft);
+  margin-top:12px;
+}
+.hidden{display:none!important}
+.list{display:grid;gap:8px}
+.item{
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:11px 12px;
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:flex-start;
+  background:#fff;
+}
+.item .desc{min-width:0;overflow-wrap:anywhere;flex:1}
+.item .q-preview{font-size:14px;margin-top:3px;color:var(--ink)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.mode-switch{
+  display:flex;
+  background:#f0efeb;
+  padding:3px;
+  border-radius:10px;
+  gap:3px;
+}
+.mode-switch button{
+  min-height:36px;
+  padding:6px 10px;
+  font-size:13px;
+  background:transparent;
+  color:var(--muted);
+  border-radius:8px;
+  flex:1;
+}
+.mode-switch button.active{
+  background:#fff;
+  color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+}
+.bottom-bar{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  z-index:30;
+}
+.bottom-inner{
+  max-width:860px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:1fr 1.15fr 1fr;
+  gap:8px;
+}
+.quiz-summary-card{
+  background:var(--quiz);
+  border:1px solid #f0d7b8;
+  border-radius:14px;
+  padding:18px;
+  text-align:center;
+}
+.quiz-big-num{
+  font-size:34px;
+  font-weight:800;
+  color:var(--quiz-accent);
+  margin:4px 0;
+}
+@media(max-width:640px){
+  .grid-3{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .question-box{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-top">
+    <h1>海巡考試默背練習室</h1>
+    <span class="badge-total">題庫共 <span id="total">0</span> 題</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="practiceTab">📖 題庫練習</button>
+    <button class="tab-btn quiz-tab" data-tab="quizTab">🎯 隨機抽考</button>
+    <button class="tab-btn" data-tab="manageTab">⚙️ 題庫管理</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== 分頁 1：題庫練習 ==================== -->
+  <section id="practiceTab">
+    <div class="panel" style="padding:12px 14px">
+      <div class="grid-2" style="margin-bottom:8px">
+        <div>
+          <label class="small" for="subjectFilter">科目／章節</label>
+          <select id="subjectFilter"><option value="all">全部科目</option></select>
+        </div>
+        <div>
+          <label class="small" for="filter">題型</label>
+          <select id="filter">
+            <option value="all">全部題型</option>
+            <option value="簡答題">簡答題</option>
+            <option value="申論題">申論題</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between">
+        <div class="mode-switch" style="flex:1;min-width:190px">
+          <button id="orderSeq" class="active">順序練習</button>
+          <button id="orderRand">🔀 隨機洗牌</button>
+        </div>
+        <button id="reshuffleBtn" class="secondary sm hidden">重新洗牌</button>
+      </div>
+    </div>
+
+    <div id="practiceEmpty" class="panel feedback hidden">目前沒有符合篩選條件的題目，請調整科目或題型。</div>
+
+    <div id="practiceCard" class="panel">
+      <div class="row" style="justify-content:space-between">
+        <span id="counter" class="pill">第 1 / 58 題</span>
+        <span id="kind" class="pill">簡答題</span>
+      </div>
+      <div id="subject" class="subject-tag"></div>
+      <div class="question-box" id="q"></div>
+
+      <div style="margin:6px 0 10px">
+        <button id="toggleDraftBtn" class="secondary sm" type="button">✍️ 展開打字作答區</button>
+      </div>
+
+      <div id="draftWrap" class="field hidden">
+        <label for="response">你的默背作答（選填，方便對照）</label>
+        <textarea id="response" placeholder="試著不看答案，輸入重點或完整內容……"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button id="clearResponse" class="secondary sm" type="button">清空作答</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button id="showAnswer" style="width:100%">👀 查看標準答案</button>
+      </div>
+
+      <div id="answerArea" class="hidden">
+        <div class="answer-box">
+          <div style="font-weight:700;color:var(--accent-dark);margin-bottom:6px">【標準答案】</div>
+          <div id="a"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 分頁 2：隨機抽考 ==================== -->
+  <section id="quizTab" class="hidden">
+    <!-- 抽考設定畫面 -->
+    <div id="quizSetup" class="panel">
+      <h2>🎯 模擬隨機抽考</h2>
+      <p class="small">系統將從指定範圍中隨機抽選題目，模擬考場抽題測驗。</p>
+      <div class="field">
+        <label for="quizSubject">抽考科目範圍</label>
+        <select id="quizSubject"><option value="all">全部科目（全範圍綜合抽考）</option></select>
+      </div>
+      <div class="grid-2">
+        <div class="field" style="margin:0">
+          <label for="quizKind">題型篩選</label>
+          <select id="quizKind">
+            <option value="all">全部題型混合</option>
+            <option value="簡答題">僅抽簡答題</option>
+            <option value="申論題">僅抽申論題</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label for="quizCount">抽考題數</label>
+          <select id="quizCount">
+            <option value="5">5 題（快速隨堂測驗）</option>
+            <option value="10" selected>10 題（標準抽考）</option>
+            <option value="15">15 題（進階練習）</option>
+            <option value="20">20 題（高強度模擬）</option>
+            <option value="999">全部符合題目</option>
+          </select>
+        </div>
+      </div>
+      <div id="quizPoolInfo" class="small" style="margin:12px 0">目前符合條件共有 58 題可抽取。</div>
+      <button id="startQuizBtn" class="quiz-btn" style="width:100%">🚀 開始隨機抽考</button>
+    </div>
+
+    <!-- 抽考進行中畫面 -->
+    <div id="quizActive" class="panel hidden">
+      <div class="row" style="justify-content:space-between">
+        <span id="quizCounter" class="pill quiz-pill">抽考第 1 / 10 題</span>
+        <span id="quizCardKind" class="pill">簡答題</span>
+      </div>
+      <div id="quizCardSubject" class="subject-tag"></div>
+      <div class="question-box" id="quizQ"></div>
+
+      <div style="margin:6px 0 10px">
+        <button id="toggleQuizDraftBtn" class="secondary sm" type="button">✍️ 展開打字作答區</button>
+      </div>
+      <div id="quizDraftWrap" class="field hidden">
+        <textarea id="quizResponse" placeholder="輸入你的考場擬答……"></textarea>
+      </div>
+
+      <button id="quizShowAnsBtn" class="quiz-btn" style="width:100%;margin-top:6px">👀 揭曉標準答案</button>
+
+      <div id="quizAnsArea" class="hidden">
+        <div class="answer-box quiz-ans">
+          <div style="font-weight:700;color:var(--quiz-accent);margin-bottom:6px">【標準答案】</div>
+          <div id="quizA"></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button id="quizNextBtn" class="quiz-btn" style="width:100%">下一題 ➔</button>
+        </div>
+      </div>
+
+      <hr>
+      <div class="row" style="justify-content:flex-end">
+        <button id="abortQuizBtn" class="secondary sm">結束本次抽考</button>
+      </div>
+    </div>
+
+    <!-- 抽考結算畫面 -->
+    <div id="quizResult" class="panel hidden">
+      <div class="quiz-summary-card">
+        <div class="small" style="font-weight:700;color:var(--quiz-accent)">隨機抽考完成</div>
+        <div class="quiz-big-num"><span id="quizDoneCount">10</span> 題</div>
+        <div class="small">已完成本次全部抽考題目複習</div>
+      </div>
+      <div class="grid-2" style="margin-top:14px">
+        <button id="retryQuizBtn" class="quiz-btn">🔄 再抽考一次</button>
+        <button id="backPracticeBtn" class="secondary">📖 返回題庫練習</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 分頁 3：題庫管理 ==================== -->
+  <section id="manageTab" class="hidden">
+    <div class="panel">
+      <h2>① 手動新增題目</h2>
+      <div class="grid-2">
+        <div>
+          <label class="small" for="newKind">題型</label>
+          <select id="newKind"><option>簡答題</option><option>申論題</option></select>
+        </div>
+        <div>
+          <label class="small" for="newSubject">科目／章節</label>
+          <input id="newSubject" placeholder="例如：行政法概要">
+        </div>
+      </div>
+      <div class="field">
+        <label for="newQ">題目</label>
+        <textarea id="newQ" placeholder="輸入完整題目"></textarea>
+      </div>
+      <div class="field">
+        <label for="newA">標準答案</label>
+        <textarea id="newA" placeholder="輸入標準答案，支援分段與條列"></textarea>
+      </div>
+      <button id="addManual" style="width:100%">＋ 新增至題庫</button>
+    </div>
+
+    <div class="panel">
+      <h2>② 匯入額外 Excel / CSV</h2>
+      <p class="small">支援 .xlsx、.xls、.csv（第一列欄名需包含「題目」與「標準答案」，可選填「題型」、「科目／章節」）。</p>
+      <div class="row">
+        <label class="filelabel" for="file" style="flex:1">📂 選擇 Excel / CSV 檔案</label>
+        <input id="file" type="file" accept=".xlsx,.xls,.csv">
+      </div>
+      <div id="fileStatus" class="small" style="margin-top:8px"></div>
+      <div id="preview" class="hidden">
+        <hr>
+        <h3>匯入預覽</h3>
+        <div id="previewList" class="list"></div>
+        <div class="grid-2" style="margin-top:12px">
+          <button id="import">確認加入題庫</button>
+          <button class="secondary" id="cancelPreview">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">③ 題庫清單與備份</h2>
+        <div class="row">
+          <button class="secondary sm" id="restorePreset">還原預設 58 題</button>
+          <button class="secondary sm" id="export">匯出 JSON</button>
+        </div>
+      </div>
+      <div class="field">
+        <input id="bankSearch" placeholder="🔍 搜尋題目關鍵字或科目……">
+      </div>
+      <div id="bank" class="list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 手機拇指快速導覽列（僅在題庫練習分頁顯示） -->
+<div id="bottomBar" class="bottom-bar">
+  <div class="bottom-inner">
+    <button id="prev" class="secondary">◀ 上一題</button>
+    <button id="randomJumpBtn" class="quiz-btn">🎲 隨機跳題</button>
+    <button id="next">下一題 ▶</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const PRESET_CARDS = [{"id": "preset_1", "no": 1, "kind": "簡答題", "q": "關於寄存送達，司法文書應寄存於送達地之自治或警察機關，且製作「送達通知書」2份，該2份「送達通知書」應如何處理？寄存送達之效力，如何計算？", "a": "1、依民事訴訟法第138條，一份黏貼於應受送達人住居所、事務所、營業所或其就業處所門首，另一份置於該送達處所信箱或其他適當位置，以為送達。\n2、寄存送達，自寄存之日起，經十日發生效力。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_2", "no": 2, "kind": "簡答題", "q": "訊問拘捕被告時告知事項為何？", "a": "告知罪名；得行使緘默權；得選任辯護人；得請求調查有利之證據。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_3", "no": 3, "kind": "簡答題", "q": "刑事訴訟法對現行犯的定義？", "a": "刑事訴訟法第88條規定：\n1、現行犯，不問何人得逕行逮捕之。\n2、犯罪在實施中或實施後即時發覺者，為現行犯。\n3、有左列情形之一者，以現行犯論：\n(1)被追呼為犯罪人者。\n(2)因持有兇器、贓物或其他物件，或於身體、衣服等處露有犯罪痕跡，顯可疑為犯罪人者。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_4", "no": 4, "kind": "簡答題", "q": "何謂告訴乃論之罪？", "a": "1、告訴乃論之罪，係指有告訴權人，向司法機關申告犯罪事實並表示訴追之意思表示，始得審判訴追之罪。\n2、告訴乃論之罪依情形可分為兩種，絕對告訴乃論之罪及相對告訴乃論之罪，前者著重於犯罪事實，凡是觸犯各該罪時，不論犯人身分為何，均須告訴乃論；後者著重於犯人，必須具有一定之身分者，始須告訴乃論，否則僅屬於非告訴乃論之罪，此類犯罪必須告訴人除申告犯罪事實表示訴追意思外，並表明犯人始得訴追。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_5", "no": 5, "kind": "簡答題", "q": "偵查中檢察官、檢察事務官、司法警察官或司法警察訊問被告或犯罪嫌疑人時，辯護人得在場並陳述意見。但何種情形下，得限制或禁止辯護人之在場權？", "a": "依刑事訴訟法第245條第2項，有事實足認其在場有妨害國家機密或有湮滅、偽造、變造證據或勾串共犯或證人或妨害他人名譽之虞，或其行為不當足以影響偵查秩序者。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_6", "no": 6, "kind": "申論題", "q": "請簡述何謂無罪推定原則？對訴訟制度的影響？", "a": "「無罪推定原則」是國際公認的刑事訴訟基本原則，我國刑事訴訟法第一百五十四條第一項規定：「被告未經審判證明有罪確定前，推定其為無罪。」即揭示此一原則。其核心意義包括:\n1、被告人在刑事訴訟程序中被推定為無罪,直到檢察官提出足夠證據並經法院審判程序證明有罪為止。\n2、舉證責任在於檢察官，被告人無義務證明自己無罪。\n3、對被告人的犯罪事實存在合理懷疑時，應作出有利於被告人的認定。\n4、保護被告人基本人權，防止無辜者遭受不當刑事處罰。\n5、適用於整個刑事訴訟程序，包括偵查和審判階段。", "subject": "刑事訴訟法研討與運用"}, {"id": "preset_7", "no": 7, "kind": "簡答題", "q": "請述比例原則之內涵為何？請以「殺雞」與「取卵」分析，何時不具有適當性？", "a": "關於行政之方法與目的間應具有比例考量，依據行政程序法第7條之規定如下：\n1、適當性原則：採取之方法應有助於目的之達成。\n必要性原則：有多種同樣能達成目的之方法時，應選擇對人民權益損害最少者。\n2、狹義比例原則：採取之方法所造成之損害不得與欲達成目的之利益顯失均衡。\n3、當殺的是公雞、小雞、沒在下蛋的母雞時，因該殺雞無法取得卵，故是違反適當性原則，故不符合比例原則。", "subject": "行政法概要"}, {"id": "preset_8", "no": 8, "kind": "簡答題", "q": "請分析金馬澎分署之組織規定是否為具行政機關的地位？", "a": "《中央法規標準法》第5條行政機關組織應以法律定之，\n《中央行政機關組織基準法》第4條規定，一至三級行政機關以法律定之，四級行政機關以命令定之。金馬澎分署係依《海洋委員會海巡署各地區分署組織準則》機關組織法規名稱與應定事項、機關權限、職掌及重要職務設置等，故具有行政機關之地位。", "subject": "行政法概要"}, {"id": "preset_9", "no": 9, "kind": "簡答題", "q": "海巡人員在實施漁船進港安全檢查時，因情報可能有走私情事，檢查四小時致漁獲鮮度受損，影響價格。請問該船長可否主張國家賠償？", "a": "國家賠償法第2條第2項規定，公務員於執行職務行使公權力時，因故意或過失不法侵害人民自由或權利者，國家應負損害賠償責任。\n應具備\n1、行為人須為公務員：海巡人員為依法令執行公務之人員。\n2、須為執行職務行使公權力之行為：海巡人員依國家安全法實施。\n3、須係不法之行為：因執法四小時過久。\n4、須行為人有故意過失：因有情報致執檢人員是未注意魚獲鮮度\n5、須侵害人民之自由或權利：因魚獲鮮度受影響價格\n6、須不法行為與損害之發生有相當因果關係之要件：因執檢太久致生之損害，具有因果關係", "subject": "行政法概要"}, {"id": "preset_10", "no": 10, "kind": "簡答題", "q": "依據《行政罰法》第18條行政機關執行處罰裁量時，所應考慮之因素？", "a": "裁處罰鍰，應審酌違反行政法上義務行為：\n應受責難程度；所生影響；因違反行政法上義務所得之利益；考量受處罰者之資力。", "subject": "行政法概要"}, {"id": "preset_11", "no": 11, "kind": "簡答題", "q": "依據《行政程序法》上規定行政命令有法律命令與行政規則，請問其內函？", "a": "1、第150條規定，法規命令者係指行政機關基於法律授權，對多數不特定人民就一般事項所作抽象之對外發生法律效果之規定。\n2、第159條規定，行政規則者係指上級機關對下級機關，或長官對屬官，依其權限或職權為規範機關內部秩序及運作，所為非直接對外發生法規範效力之一般、抽象之規定。", "subject": "行政法概要"}, {"id": "preset_12", "no": 12, "kind": "申論題", "q": "海巡機關依據《臺灣地區與大陸地區人民關係條例》第32條規定，對某艘大陸船舶未經許可進入禁止水域，乃實施逕行驅離。（驅離不走者得扣留之並處以罰鍰）請分析在此「驅離」之法律性質是否為行政處分？", "a": "《行政程序法》第92條規定，行政處分者指行政機關就公法上具體事件所為之決定或其他公權力措施而對外直接發生法律效果之單方行政行為。\n1、須為中央或地方行政機關的行政行為：海巡機關所為之依法行政。\n2、須為具公法規制性之行政行為：是兩岸人民關係條例所為之規定，具有高權性質。\n3、須為單方的行政行為：海巡機關驅離時無須對象之同意。\n4、須為具體的事件所為之決定或其他公權力措施行為：海巡機關係具體對某艘船實施驅離。\n5、須發生法律上效果的行政行為：驅離不走者，即是驅離無效即可扣留而處以罰鍰。\n由上分析可得該驅離大陸船舶的行為係屬行政處分。", "subject": "行政法概要"}, {"id": "preset_13", "no": 13, "kind": "申論題", "q": "請分析行政機關的要件？並分析艦隊分署是否為行政機關？", "a": "依據行政程序法第2條第2項規定「係指代表國家、地方自治團體或其他行政主體表示意思，從事公共事務，具有單獨法定地位之組織。」故應具有代表國家、從事公共事務及單獨法定位的要件審查。\n依據《海洋委員會海巡署各地區分署組織準則》艦隊分署是執行維護海洋權益維護及海事安全維護之任務，且具有單獨的組織規定。依據《中央行政機關組織基準法》就法定事務，有決定並表示國家意思於外部，而依組織法律或命令（以下簡稱組織法規）設立，行使公權力之組織。是由行政院海洋委員會海巡署所組成的行政機關。", "subject": "行政法概要"}, {"id": "preset_14", "no": 14, "kind": "簡答題", "q": "請列舉3項我國動植物檢疫常見非法輸入管道為何？", "a": "快遞貨物；郵遞包裹；正式報關夾藏禁止輸入之產品；漁船走私；旅客夾帶。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_15", "no": 15, "kind": "簡答題", "q": "防疫視同作戰的最高指導原則？", "a": "最高標準；最嚴謹的態度；長期作戰準備；寧可多做、不可少做。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_16", "no": 16, "kind": "簡答題", "q": "例舉3項防範非洲豬瘟勤務作為？", "a": "1、對進港船舶實施100%安全檢查。\n2、建立高風險船舶名冊，提供相關單位共同監控。\n3、加強海峽中線由西往東或偏離律定航道可疑目標之攔查。\n4、利用雷達、守望、巡邏及高科技偵蒐裝備，建構綿密監控機制。\n5、針對遠洋、活魚運搬、可疑目標及自高風險國家啟航等船舶，加強安檢力度。\n6、從金馬澎地區運送至臺灣本島之包裹、貨物及冷凍櫃，執行安檢時應提高警覺。\n7、針對曾發生海漂豬隻屍體及垃圾易蝟集處，配合漲潮、洋流等資訊，加強注意是否有豬隻屍體。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_17", "no": 17, "kind": "簡答題", "q": "走私禽鳥及處理相關人員之健康管理查獲走私活禽鳥類接觸人員作業注意事項為何？", "a": "1、即刻通報：當地衛生單位。\n2、處理過程：全程穿戴防護設備處理完畢。\n3、確實清潔消毒：人員及場地。。\n4、檢送接觸人員名冊：當地衛生單位\n5、自主健康管理：7天。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_18", "no": 18, "kind": "簡答題", "q": "依據植物防疫檢疫法第15條規定，請問中央主管機關得依據有害生物疫情及危害風險，就檢疫物之輸入，公告檢疫規定，採取哪些措施?", "a": "禁止輸入；依檢疫條件管理；隔離檢疫。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_19", "no": 19, "kind": "申論題", "q": "請說明於岸際發現豬隻屍體應如何處置?另說明如何拉設封鎖線?", "a": "1、保持現狀，拉起封鎖線管制人員進出，將現場發現豬隻屍體之區域、數量及時間等資訊通報當地防疫局派員到場處理，並檢視周遭有無其他豬隻屍體。\n2、封鎖線拉設分為三線四區如下，另第一二區人員需著全套防護裝備。\n(1)第一區：物品取樣、封包、焚燒、掩埋及消毒工作。\n(2)第二區：指揮區域。\n(3)第三區：新聞媒體採訪及攝影區域。\n(4)第四區：圍觀民眾。", "subject": "動植物防檢疫相關法規案例研討"}, {"id": "preset_20", "no": 20, "kind": "簡答題", "q": "國家安全議題觸及政治、經濟、軍事、心理等多重面向，由國安團隊（亦即，情報機關及視同情報機關）依各該法定職掌執行相關工作。依據《國家情報工作法》，「情報機關」及「視同情報機關」各有哪些機關？", "a": "1、情報機關（《國家情報工作法》第3條第1項第1款）：\n國家安全局、國防部軍事情報局、國防部電訊發展室、國防部軍事安全總隊。\n2、視同情報機關（《國家情報工作法》第3條第2項）：\n海洋委員會海巡署、國防部政治作戰局、國防部憲兵指揮部、國防部參謀本部資通電軍指揮部、內政部警政署、內政部移民署及法務部調查局。", "subject": "國家安全法案例研討"}, {"id": "preset_21", "no": 21, "kind": "簡答題", "q": "因應中共及境外敵對勢力不斷對我滲透、物吸利誘，我國立法機關爰於108年陸續進行國家安全相關修法，以健全國家安全機制。請問《國家安全法》修法後，「為大陸發展組織」、「為大陸地區以外發展組織」、「洩漏、交付、傳遞秘密文書」及「刺探或收集秘密」等行為之法定刑度為何？另透過網路駭侵方式竊取我國國家機密資料之行為，是否有《國家安全法》規之適用？若是，請敘明法條條號及內容。", "a": "1、（《國家安全法》第7條）\n2、為大陸發展組織：七年以上有期徒刑，得併科五千萬以上一億元以下罰金。\n3、為大陸地區以外發展組織：三年以上十年以下有期徒刑，得併科三千萬元以下罰金。\n4、洩漏、交付、傳遞秘密文書：一年以上七年以下有期徒刑，得併科一千萬元以下罰金。\n5、刺探或收集秘密：六月以上五年以下有期徒刑，得併科三百萬元以下罰金。\n6、依據《國家安全法》第4條，「國家安全之維護，應及於中華民國領域內網際空間及其實體空間」因此，透過網路駭侵竊取我國國家機密資料之行為，可以本法涵攝之。", "subject": "國家安全法案例研討"}, {"id": "preset_22", "no": 22, "kind": "簡答題", "q": "《國家安全法》為海巡署執行「安全檢查」重要依據。請說明海巡機關於必要時，依法得對哪些對象實施檢查？", "a": "1、依據《國家安全法》第5條，警察或海岸巡防機關於必要時，對左列人員、物品及運輸工具，得依其職權實施檢查：\n(1)入出境之旅客及其所攜帶之物件。\n(2)入出境之船舶、航空器或其他運輸工具。\n(3)航行境內之船筏、航空器及其客貨。\n(4)前二款運輸工具之船員、機員、漁民或其他從業人員及其所攜帶之物件。\n2、對前項之檢查，執行機關於必要時，得報請行政院指定國防部命令所屬單位協助執行之。", "subject": "國家安全法案例研討"}, {"id": "preset_23", "no": 23, "kind": "簡答題", "q": "灰色地帶操作領域及定義為何？", "a": "1、操作領域：軍事、外交、法律、資訊、輿論、貿易與心理戰等。\n2、定義：美國國防部《2018國防戰略》：敵對勢力將以非武裝衝突方式，包括掠奪式經濟、宣傳、政治顛覆、代理人以及武力威脅等改變既有事實。", "subject": "國家安全法案例研討"}, {"id": "preset_24", "no": 24, "kind": "申論題", "q": "《國家安全法》立法要旨為「為確保國家安全，維護社會安定」。請問「國家安全」之學理及法理定義為何？", "a": "1、學理定義：泛指透過使用經濟、軍事、政治、外交等各種手段，維護國家的持續存在。在過去，國家安全泛指以國防維持領土的完整，與政治上的獨立自主，不受任何外來軍事勢力的威脅。當今，則包括了任何以非軍事方式，去對抗非傳統的外來或內部威脅，守護國民的生命與財產，使國民免於憂慮、免於恐懼與免於匱乏。\n2、法理定義：國家安全係指國防、外交、兩岸關係及國家重大變故之相關事項。（國家安全會議組織法第2條第2項）", "subject": "國家安全法案例研討"}, {"id": "preset_25", "no": 25, "kind": "簡答題", "q": "試問海洋委員會海巡署風災應變中心開設時機？", "a": "1、中央災害應變中心開設時，配合中央一、二、三級開設期程同步開設。\n2、依署長或副署長指示開設。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_26", "no": 26, "kind": "簡答題", "q": "行政院下屬何單位負責統籌、調度國內各搜救單位資源？", "a": "國家搜救指揮中心。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_27", "no": 27, "kind": "簡答題", "q": "請問海難及風災之中央災害業務主管機關分別為何？", "a": "海難：交通部；風災：內政部。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_28", "no": 28, "kind": "簡答題", "q": "我國搜救責任區為何？", "a": "依《行政院國家搜救指揮中心作業手冊》規定，我國搜救任務範圍以「臺北飛航情報區」區內為原則，臺灣海峽中線以西與中國大陸管轄區域重疊部分，除我國管轄區域外，原則以通知方式協請大陸有關單位辦理。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_29", "no": 29, "kind": "簡答題", "q": "依「海洋委員會海巡署應變中心作業要點」所訂，本署海難應變中心開設權責區分為何？", "a": "1、本署：我國臺北飛航情報區內發生海難事故估計有十五人以上傷亡、失蹤，災害有擴大之虞，經研判有開設必要者。\n2、分署：五人以上、未達十五人傷亡、失蹤或災害有擴大之虞時，轄管各分署及相鄰地區之分署視實際需要開設應變中心。\n3、巡防區：未達五人傷亡或失蹤時，由轄管各分署指導巡防區指揮部專案應變，並得請求艦隊分署(各機動海巡隊)支援。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_30", "no": 30, "kind": "申論題", "q": "風災期間地方應變中心已公告禁止限制區域，所轄港區在其公告範圍內，倘有船長告知因港區設備不足，欲至他港進行防颱作業，應如何應處?", "a": "1、告知相關規定。\n2、請派駐地方應變中心聯絡官向指揮官報告，並請指揮官依權責裁定。\n3、倘該船出港，應落實掌握該船動態，並告知其目的港安檢所備便。\n4、倘地方應變中心指揮官否決其出港後，該船仍執意出港，則於以舉發單並函送主管機關。", "subject": "執行災害（難）應變中心開設作業要領"}, {"id": "preset_31", "no": 31, "kind": "簡答題", "q": "貴官於巡防區勤務指揮中心擔任執勤員時，應與雷達作業組共同複視監控轄區海面目標，請試舉5種海面可疑目標徵候？", "a": "1、由外海駛向岸際之目標。\n2、沿岸航行之目標。\n3、尾隨、併靠、接駁之目標。\n4、航艇艦追緝之目標。\n5、多點成線或時有時無之小型(不明)目標。", "subject": "雷情分析研判與核對"}, {"id": "preset_32", "no": 32, "kind": "簡答題", "q": "請說明雷達及雷情系統中A、B、C、D、E各類威脅模式分類為何？", "a": "1、A類（紅色）目標為可疑或外海切入船筏。\n2、B類（橘色）目標為列管、涉案船筏。\n3、C類（黃色）目標為海巡艦艇。\n4、D類（藍色）目標為一般船筏。\n5、E類（綠色）目標為其他船筏。", "subject": "雷情分析研判與核對"}, {"id": "preset_33", "no": 33, "kind": "簡答題", "q": "貴官於勤務指揮中心擔任執勤員時，接獲雷達作業組回報，雷達於12浬外發現一目標持續向岸際移動，依據海岸巡防總局岸際雷達監偵海面可疑目標狀況處置要領，應如何處置？", "a": "由外海駛向岸際（即外切）目標處置如下：\n1、均列為可疑目標，全數鎖定、管制。\n2、依目標航跡及航速，預判到達岸際時間、位置，並回報巡防區執勤官(員)依據目標後續動向適時通報岸、海勤務單位採取至當勤務作為。\n3、就目標當時距岸遠近，運用通聯器材，主動通報各機動巡邏站、岸置守望、督導兼巡邏組，發掘岸、港、澳可疑徵兆；另視目標於海上有無可疑徵候，通報責任區在航勤務艦艇前往執檢勤務。\n4、隨時掌握目標動態，並於每15分鐘記錄處置作為。", "subject": "雷情分析研判與核對"}, {"id": "preset_34", "no": 34, "kind": "簡答題", "q": "船舶自動辨識系統(Automatic Identification System；AIS)具備哪些功能？", "a": "提供自動地連續性的基地站與移動站的通訊之資訊，包括船舶識別碼、船舶種類、船舶位置、航速、航向、航行狀態和其他船舶安全相關資訊；接收船舶的資訊；監控與追蹤航跡；有傳送基地站與移動台之資訊能力。", "subject": "雷情分析研判與核對"}, {"id": "preset_35", "no": 35, "kind": "簡答題", "q": "雷達之外在因素干擾有哪些？請列舉五項。", "a": "自然現象產生之反射信號；地面反射信號；地球曲度；系統產生之假回跡；抑制雜波；目標形狀；目標材質；障礙物之高度；天線高度；天線配置之長短與間距。", "subject": "雷情分析研判與核對"}, {"id": "preset_36", "no": 36, "kind": "簡答題", "q": "雷達基本收發系統組成包含哪些?", "a": "發射器、發射天線、接收器、接收天線、導波管、定時器、指示器", "subject": "雷情分析研判與核對"}, {"id": "preset_37", "no": 37, "kind": "簡答題", "q": "電波傳導方式有哪幾種? 請列舉五種。", "a": "直接波；反射波；折射波；繞射波；吸收；衰減；散射。", "subject": "雷情分析研判與核對"}, {"id": "preset_38", "no": 38, "kind": "申論題", "q": "雷達作業組依據岸際雷達偵獲目標之遠近鎖定上傳雷情系統，貴官擔任巡防區指管長，依據雷情傳遞作業責任區劃分哪些勤務區塊？", "a": "（一）距岸3浬至岸港（澳）：\n1、巡防區指導雷達作業組協同岸際守望與安檢人員，共同掌握目標海上與進（出）港相關動態。\n2、依預警情資與雷情研判，由巡防區通報責任區所屬在航勤務艦艇對海面威脅及可疑目標採取執檢措施，並轉報海巡隊協處。\n3、岸巡隊及勤務區塊依當日勤務規劃，要求港岸督導兼巡邏組之勤務人員，加強責任區監視，並適時通報投入查緝勤務。\n（二）距岸6浬至3浬之水域：\n1、巡防區指導雷達作業組協同岸際守望監控範圍，共同掌握目標海上動態。\n2、依預警情資與雷情研判，由各級勤指中心通報責任區在航勤務艇就重點目標採取相關執檢措施。\n3、就目標後續動向及徵候，由巡防區通報所屬岸巡隊及勤務區塊要求各所、站完成機動支援人力整備，適時投入單位查緝工作。\n（三）距岸12浬至6浬之水域：\n依預警情資與雷情研判，由各級勤務指揮中心通報在航勤務艦艇及空中勤務總隊直升機執行相關執檢、監視措施，並由巡防區指導雷達作業組協同掌握目標後續動向，共同查處。\n（四）距岸12浬以外至雷達最大偵蒐距離範圍內之水域：\n由雷達作業組對國（內）外航線之船舶動態適切擴大偵蒐，必要時（如海上援救）由各級勤務指揮中心通報在航勤務艦艇、空中勤務總隊直升機採取至當勤務作為，並轉（回）報相關單位協處。", "subject": "雷情分析研判與核對"}, {"id": "preset_39", "no": 39, "kind": "簡答題", "q": "三道監偵幕實務運作依距離區分為岸際、近岸、中程及遠程監控，試就各範圍說明之監控運用方式？", "a": "1、岸際守望死角及熱點地區由巡邏兵力彌補。\n2、近岸目標由守望人員複式監看。\n3、中程結合岸際雷達與海巡艦艇船用雷達監控。\n4、遠程結合海軍中、遠程雷達監控。", "subject": "常用勤務執行標準作業"}, {"id": "preset_40", "no": 40, "kind": "簡答題", "q": "請列出常用勤務執行標準作業圖示及其代表意義說明？", "a": "1、起始：準備作業或開始動作\n2、處置：動作或聯繫重點\n3、決策：動作區分、判斷或選擇\n4、結束：動作結束\n5、箭頭：流程發展方向\n6、關係：協調聯繫、說明或同時採行動作", "subject": "常用勤務執行標準作業"}, {"id": "preset_41", "no": 41, "kind": "簡答題", "q": "在執行驅離或登檢勤務時，面對不配合的目標船，指揮官下令使用「強制力」（如高壓水泵或器械）的核心前提為何？而在何種情況下必須立即停止使用？", "a": "1、啟動前提：須在「已先行告誡」且「無法以其他和平手段達成任務」（如廣播無效）時，始得使用，且不得逾越達成目的之必要程度 。\n2、終止時機：當「執法目的已達成」（如對方停船或離開水域）或「威脅行為已消滅」時，應立即停止使用，避免執法過當衍生法律責任 。", "subject": "常用勤務執行標準作業"}, {"id": "preset_42", "no": 42, "kind": "簡答題", "q": "巡防機關執行海上救難搜救任務停止原則為何？", "a": "1、失事位置確定且人員生還可能性消失，或水溫攝氏21度以下搜救48小時及攝氏21度以上搜救72小時未果者，即可停止搜救任務。（搜救起始時間，係以遇難發生起算，倘無法確定遇難發生時間，則以接獲第一次通報時起算）。\n2、經研判有持續搜救必要者，得依令延長任務時間。", "subject": "常用勤務執行標準作業"}, {"id": "preset_43", "no": 43, "kind": "簡答題", "q": "請問「預置兵力」的定義？", "a": "指單位接獲預警情資或預判狀況發生之前所採取之勤務作為要領如下：\n1、通報鄰近單位就近就便應處。\n2、視當前狀況進展，預判可能發生之事件，預先完成機動支援之勤務人力、裝備、器材及車輛之整備，並預置於狀況可能發生之地點附近，以利狀況發生時立即投入。", "subject": "常用勤務執行標準作業"}, {"id": "preset_44", "no": 44, "kind": "申論題", "q": "臺灣地區四面環海，海岸線綿長，港灣密布，船筏活動頻繁，為達成有效勤務部署，請論述影響勤務規劃的重要因素為何？近年因犯罪手法日新月異，為有效打擊不法，如何因應犯罪之質變量變，發揮勤務效能？試分述之。", "a": "1、影響海岸地區巡防勤務規劃的因素：\n(1)地區特性：\nA、不可變資料，如近海水域（水深、水流、沙洲），作業漁區（季節魚汛），航道（船進出港口航道），灘（岩石、沙地、沼澤地），岸（防波堤、岸際道路、防風林、魚塭），港口及周邊設施建物，河道、漁村及交通網。\nB、可變資料，如天候（風浪）、月齡（月出、沒時間）、潮汐（漲、退潮距岸遠近）、海象（風浪）及船筏航向。\n(2)情資：守望及雷達情資，夜視監控及諮詢情資。\n2.依國際及兩岸情勢發展，國內治安特性，優先組織扁平化，提高行政效能，配合高科技監控裝備建置，精簡岸際人力，充實海上人力，推動海巡編裝發展方案，以「攔截於海上、阻絕於岸際、查緝於內陸」之勤務指導，依據「整體規劃、重點為先及逐年籌建」原則，研訂推動策略，達成維護海域與海岸秩序，資源保護利用，確保國家安全，保障人民權益之政策目標。", "subject": "常用勤務執行標準作業"}, {"id": "preset_45", "no": 45, "kind": "申論題", "q": "貴官為烏石港安檢所留守主管，於颱風來襲時，發現外澳沙灘有一名衝浪客在戲水，請問貴官如何處置? 請依據「勤務執行標準作業程序」將相關流程圖繪出，並引用相關法令(20分)；並請說明你認為未來在海巡「勤務執行標準作業程序」那些環節式適合導入AI輔助，可能帶來哪些風險與效益?", "a": "圖", "subject": "常用勤務執行標準作業"}, {"id": "preset_46", "no": 46, "kind": "申論題", "q": "在颱風或天候惡劣時，縣市政府已公告劃定警戒颱風區域，海巡人員於港口執勤時，發現蔡姓漁民執意要駕船出港。請根據相關規定繪製流程圖，說明安檢人員的處理步驟。", "a": "一、法令依據\n（一）災害防救法第30條第1項第2、3款及第55條第2、3款：4\n（二）行政執行法第27、28、32、36、37及39條。\n二、各階段處置作爲\n（一）勸導告知階段\n值班或安檢人員接受漁民申報服務時，應善盡勸導責任，語氣和緩告知：\n1、出海之危險性\n2、該地區已由縣（市）政府公告劃定為管制區域\n3、擅自出港將違反災害防救法，可處新臺幣5 萬元以上25萬元以下罰鍰，並將予強制執行。     \n（二）直接強制階段\n1、經勸導仍不聽從者，除開立舉發單外，依行政執行法第27、28及32條，採取直接強制手段禁止其出港，惟仍應注意比例原則之適用。\n2、檢具相關事證（相片、錄音、錄影帶）函送縣（市）政府。\n圖", "subject": "常用勤務執行標準作業"}, {"id": "preset_47", "no": 47, "kind": "簡答題", "q": "請問海巡「勤務攔截部署」的概念?", "a": "指兵力由內往外建立多重部署攔截網(初期、中程及擴大攔截等3層)，拘束在特定地點後，形成包圍態勢，遂行掃蕩之概念。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_48", "no": 48, "kind": "簡答題", "q": "請問岸際勤務攔截部署之「管制哨」，所指為何?", "a": "於狀況發生地點之外側重要聯外道路設置管制哨，結合警察或其他友軍實施，藉以避免外側人員接應並形成掃蕩區，俾利後續兵力投入實施掃蕩。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_49", "no": 49, "kind": "簡答題", "q": "目標監控應處原則為何?", "a": "目標監偵處置，應就「偵知」、「辨識」、「掌握」、「採取措施」等執行程序，確實完成目標偵獲與研判，爭取反應縱深，達到提早預警之功效。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_50", "no": 50, "kind": "簡答題", "q": "請問「預置兵力」的定義?", "a": "指單位接獲預警情資或預判狀況發生之前所採取之勤務作為，要領如下：\n1、通報鄰近單位就近就便應處。\n2、視當前狀況進展，預判可能發生之事件，預先完成機動支援之勤務人力、裝備、器材及車輛之整備，並預置於狀況可能發生之地點附近，以利狀況發生時立即投入。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_51", "no": 51, "kind": "簡答題", "q": "「三道監偵幕」係由巡防區藉由4CISR建立指揮管理系統，請問4CISR所指為何?", "a": "指揮(Command)、管制(Control)、通信(communication)、資訊(Information)、情報(Intelligence)、監視(Survillance)、偵察(Reconnaissance)。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_52", "no": 52, "kind": "申論題", "q": "○○○年○月18日第○巡防區登檢中國大陸籍「無船名」漁船案：(中)\n(一)\t21 時 10 分，第○巡防區沙○堡雷達操作員，於大膽西北方 1.2 浬(限制水域外0.1浬)監控1艘外切目標，持續往大膽海域方向航行，預判將進入限制水域；即通報海巡隊線上艇前往查處。\n(二)\t 21 時 57 分，海巡艇抵達大膽東北方 0.3 浬(禁止水域內 1.6 浬)發現1艘中國大陸籍「無船名」漁船作業中，即廣播要求停船受檢，惟陸船拒檢且企圖衝撞巡防艇，即開霰彈槍1發示警，並由海巡艇隊員實施登檢、扣押「無船名」陸船返回料○港。\n(三)\t請詳述目標應處原則「偵知」、「辨識」、「掌握」、「採取措施」等執行程序之定義(8分)，並說明上列案件各階段處置作為分別是屬於哪一執行程序? (8分)；若您為海巡隊人員，請試著敘述登臨檢查應有之防疫措施(4分)?", "a": "一、目標應處原則：\n(一)偵知：\n運用海情查詢系統、雷情系統及海巡艦船艇船用雷達，及早偵知、預警與部署；例如：雷達操作員，於大膽西北方 1.2 浬(限制水域外0.1浬)監控 1 艘外切目標，持續往大膽海域方向航行。\n(二)辨識：\n1、運用船舶自動識別系統(AIS)、漁船監控系統(VMS)、海巡艦船艇及空中(如友軍銳鳶無人機、空勤總隊直升機、遙控無人機【UAV】)，執行「目標辨識」任務。 \n2、例如：海巡艇抵達大膽東北方 0.3 浬(禁止水域內 1.6 浬)發現1艘中國大陸籍「無船名」漁船作業。\n(三)掌握：\n1、由目標偵知至採取措施及狀況解除為止，全程運用諸般手段及各式艦船艇協助狀況掌握。\n2、例如：通報線上海巡艇前往查處至該艇扣押「無船名」陸船返回料○港為止，全程所運用之指揮、管制、通信、資訊、情報、監視、偵察等手段。\n(四)採取措施：\n1、通報線上海巡艦船艇船實施查察，例如攔查、登檢、緊追。\n2、例如：\n(1)巡防區雷達：通報海巡隊線上艇前往查處。\n(2)海巡艇：廣播要求停船受檢，惟陸船拒檢且企圖衝撞巡防艇，即開霰彈槍1發示警，並由該艇隊員實施登檢、扣押「無船名」陸船。\n二、防疫措施：\n全程配戴防護衣、口罩、手套及護目鏡等防疫裝備，經測量陸船船員經體溫均正常後，即實施船上全面性清艙檢查及有無豬肉及其他肉類相關製品。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_53", "no": 53, "kind": "申論題", "q": "試申論「勤務攔截部署」之概念", "a": "(一)定義：\n係指兵力由內往外建立多重部署攔截網(初期、中程及擴大攔截等3層)，拘束在特定地點後，形成包圍態勢，遂行掃蕩之概念。\n(二)勤務攔截部署說明：\n1、拘束點 (初期攔截)：\n為機動防禦之概念，原則為少兵守點、多兵機動，利用地形預設拘束地區，誘陷不法分子予以緝補，實務上會搭配地形運用，以防禦縱深換取時間，以利後續攔截點及管制哨之開設及實施緝捕。\n2、緝捕點：(有具體情資顯示當前從事不法之地點)\n位處狀況點之週邊，為狀況發生初期，目標已遭巡防區雷達鎖定，在預警通報情況下，巡防區可先行集結兵力配合拘束點之開設，至緝捕點實施緝捕。\n3、攔截點 (中程攔截)：\n因應拘束點之開設、預判在不法分子可能前進之路線上開設攔裁點，以優勢兵力執行緝捕任務。\n4、管制哨 (擴大攔截)：\n於狀況發生地點之外側重要聯外道路設置管制哨，藉以避免外側人員接應並形成掃蕩區，俾利後續兵力投入實施掃蕩，結合警察或其他友軍實施。\n5、掃蕩區：\n(1)依狀況各階段時期發展及勤務需要，也可劃分三塊區域實施搜索。\n(2)完成至當編組，採取「由外而內」方式向心包圍，並展開地毯式搜索，緝捕渡犯或不法份子。", "subject": "三道監偵幕勤務整合作為案例研討"}, {"id": "preset_54", "no": 54, "kind": "簡答題", "q": "請列舉外國船舶或其他水上運輸工具，因緊急情形需進入港口情況為何？", "a": "1、船舶已失去航行能力，無法在海上自行修復者。\n2、船舶載運人員重大傷病，有生命危險之虞者。\n3、發生風災等重大災害或海況惡劣有安全顧慮者。\n4、其他不可抗力或緊急狀況需進港者。", "subject": "港口安檢實務"}, {"id": "preset_55", "no": 55, "kind": "簡答題", "q": "港口檢查項目為何？", "a": "人員檢查；物品檢查；船舶檢查；證件核對；其他依法規及受委託或請求協助執行之檢查事項。", "subject": "港口安檢實務"}, {"id": "preset_56", "no": 56, "kind": "簡答題", "q": "巡防區每季對於轄區船舶及其他運輸工具實施船舶評鑑分類，乙類對象內容為何？", "a": "乙類對象：無違法紀錄，但最近三年內情資顯示或曾因安檢發現下列情形之一者：\n1、漁船（筏）船體、輪機等疑有擅自變更或有變更之跡象。\n2、攜帶與漁業證照不符之漁具或可資採捕水產動植物之器材並疑有有使用之跡象。\n3、經常有部分船員未事先完成僱用手續。\n4、經常發現本國籍幹部船員配置不足。\n5、疑有涉及走私、偷渡、違反安全、漁業資源維護、海洋環境保護及保育等法令之其他跡象。", "subject": "港口安檢實務"}, {"id": "preset_57", "no": 57, "kind": "簡答題", "q": "CIQS權責單位及作業事項為何？", "a": "CIQS分別為:\n1、關務署：海關檢查（Customs）\n2、移民署：證照查驗（Immigration）\n3、疾病管制署/動植物防疫檢疫局：人員檢疫及動植物檢疫（Quarantine）\n4、海巡署：安全檢查（Security）", "subject": "港口安檢實務"}, {"id": "preset_58", "no": 58, "kind": "申論題", "q": "海岸巡防機關執行法定之檢查業務，請說明海巡機關人員實施港區船舶檢查方式為何？", "a": "1、海巡機關人員於港區實施船舶檢查前，應事先蒐集、檢視受檢船舶之相關資料，足認其有可疑而有違法之虞時，始發動檢查。\n2、對於入出港或於航道航行之船舶認有可疑而有違法之虞者，以手勢、警示燈、紅色旗幟、哨音或其他輔助方式要求其停船接受檢查，如該船舶無減速跡象，得重複警示要求停船泊靠碼頭受檢。\n3、對於不遵守停船命令之船舶，船舶出港時應即實施蒐證及通報鄰近雷達、守望哨掌握船舶動態，並通知海巡隊在航艦艇前往登臨檢查；船舶入港時則加強檢查力度，並同步實施蒐證。\n4、執行檢查前，檢查人員應向受檢船舶船長或代理行表明身分，說明檢查之依據及理由後，由該船長或其指定人員陪同檢查。\n5、船舶檢查之範圍，應依船舶大小、種類、狀況、船員行為及潛在危險而定。\n6、受檢查船舶之人員不具威脅性時，應以柔性方式召集檢查，經檢查完畢後，應允許其自由活動。\n7、檢查過程發現可疑情形，有正當理由認有違法之虞時，始得會同船員檢查私人空間與物品。", "subject": "港口安檢實務"}];
+
+const STORAGE_KEY = 'coastGuardExamCards_v2_no_status';
+const $ = id => document.getElementById(id);
+
+let cards = [];
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    cards = JSON.parse(saved);
+  } else {
+    cards = JSON.parse(JSON.stringify(PRESET_CARDS));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+  }
+} catch (e) {
+  cards = JSON.parse(JSON.stringify(PRESET_CARDS));
+}
+
+let queue = [];
+let idx = 0;
+let current = null;
+let orderMode = 'seq'; // 'seq' or 'rand'
+let parsed = [];
+
+// 抽考狀態
+let quizQueue = [];
+let quizIdx = 0;
+
+const makeId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+  } catch (e) {}
+  renderAll();
+}
+
+// 分頁切換
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const target = btn.dataset.tab;
+    ['practiceTab', 'quizTab', 'manageTab'].forEach(id => {
+      $(id).classList.toggle('hidden', id !== target);
+    });
+    $('bottomBar').classList.toggle('hidden', target !== 'practiceTab');
+    if (target === 'quizTab') updateQuizPoolInfo();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// 渲染科目下拉選單
+function renderSubjects() {
+  const subjects = [...new Set(cards.map(c => c.subject).filter(Boolean))];
+  ['subjectFilter', 'quizSubject'].forEach(selId => {
+    const sel = $(selId);
+    const old = sel.value;
+    sel.innerHTML = selId === 'quizSubject'
+      ? '<option value="all">全部科目（全範圍綜合抽考）</option>'
+      : '<option value="all">全部科目</option>';
+    subjects.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = s;
+      sel.append(o);
+    });
+    if ([...sel.options].some(o => o.value === old)) sel.value = old;
+  });
+}
+
+// 建立題庫練習佇列
+function buildQueue(keepCurrentId = null) {
+  const f = $('filter').value;
+  const sub = $('subjectFilter').value;
+  let filtered = cards.filter(c =>
+    (f === 'all' || c.kind === f) &&
+    (sub === 'all' || c.subject === sub)
+  );
+  queue = orderMode === 'rand' ? shuffleArray(filtered) : filtered;
+  if (keepCurrentId) {
+    const found = queue.findIndex(c => c.id === keepCurrentId);
+    idx = found >= 0 ? found : 0;
+  } else {
+    idx = 0;
+  }
+  showCard();
+}
+
+function showCard() {
+  const c = queue[idx];
+  $('practiceEmpty').classList.toggle('hidden', !!c);
+  $('practiceCard').classList.toggle('hidden', !c);
+  if (!c) {
+    current = null;
+    return;
+  }
+  current = c;
+  $('counter').textContent = `第 ${idx + 1} / ${queue.length} 題`;
+  $('kind').textContent = c.kind;
+  $('subject').textContent = c.subject ? `📂 ${c.subject}` : '';
+  $('q').textContent = c.q;
+  $('a').textContent = c.a;
+  $('response').value = '';
+  $('answerArea').classList.add('hidden');
+}
+
+// 順序 / 隨機切換
+$('orderSeq').onclick = () => {
+  orderMode = 'seq';
+  $('orderSeq').classList.add('active');
+  $('orderRand').classList.remove('active');
+  $('reshuffleBtn').classList.add('hidden');
+  buildQueue(current ? current.id : null);
+};
+$('orderRand').onclick = () => {
+  orderMode = 'rand';
+  $('orderRand').classList.add('active');
+  $('orderSeq').classList.remove('active');
+  $('reshuffleBtn').classList.remove('hidden');
+  buildQueue();
+};
+$('reshuffleBtn').onclick = () => buildQueue();
+
+['filter', 'subjectFilter'].forEach(id => {
+  $(id).addEventListener('change', () => buildQueue());
+});
+
+// 展開 / 收合打字作答區
+$('toggleDraftBtn').onclick = () => {
+  const hidden = $('draftWrap').classList.toggle('hidden');
+  $('toggleDraftBtn').textContent = hidden ? '✍️ 展開打字作答區' : '🔼 收合作答區';
+};
+$('clearResponse').onclick = () => { $('response').value = ''; };
+
+$('showAnswer').onclick = () => {
+  if (!current) return;
+  $('answerArea').classList.remove('hidden');
+  $('answerArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
+$('prev').onclick = () => {
+  if (!queue.length) return;
+  idx = (idx - 1 + queue.length) % queue.length;
+  showCard();
+};
+$('next').onclick = () => {
+  if (!queue.length) return;
+  idx = (idx + 1) % queue.length;
+  showCard();
+};
+$('randomJumpBtn').onclick = () => {
+  if (queue.length <= 1) return;
+  let nextIdx = idx;
+  while (nextIdx === idx) {
+    nextIdx = Math.floor(Math.random() * queue.length);
+  }
+  idx = nextIdx;
+  showCard();
+};
+
+// ==================== 隨機抽考功能 ====================
+function getQuizPool() {
+  const sub = $('quizSubject').value;
+  const kind = $('quizKind').value;
+  return cards.filter(c =>
+    (sub === 'all' || c.subject === sub) &&
+    (kind === 'all' || c.kind === kind)
+  );
+}
+
+function updateQuizPoolInfo() {
+  const pool = getQuizPool();
+  $('quizPoolInfo').textContent = `目前符合條件共有 ${pool.length} 題可抽取。`;
+}
+['quizSubject', 'quizKind'].forEach(id => {
+  $(id).addEventListener('change', updateQuizPoolInfo);
+});
+
+function startQuiz() {
+  const pool = getQuizPool();
+  if (!pool.length) {
+    alert('目前篩選條件下沒有可抽考的題目，請調整範圍。');
+    return;
+  }
+  const limit = parseInt($('quizCount').value, 10) || 10;
+  quizQueue = shuffleArray(pool).slice(0, limit);
+  quizIdx = 0;
+  $('quizSetup').classList.add('hidden');
+  $('quizResult').classList.add('hidden');
+  $('quizActive').classList.remove('hidden');
+  renderQuizCard();
+}
+
+function renderQuizCard() {
+  const c = quizQueue[quizIdx];
+  $('quizCounter').textContent = `抽考第 ${quizIdx + 1} / ${quizQueue.length} 題`;
+  $('quizCardKind').textContent = c.kind;
+  $('quizCardSubject').textContent = c.subject ? `📂 ${c.subject}` : '';
+  $('quizQ').textContent = c.q;
+  $('quizA').textContent = c.a;
+  $('quizResponse').value = '';
+  $('quizAnsArea').classList.add('hidden');
+  $('quizShowAnsBtn').classList.remove('hidden');
+  $('quizNextBtn').textContent = quizIdx === quizQueue.length - 1 ? '完成抽考，查看結果 ✓' : '下一題 ➔';
+}
+
+$('startQuizBtn').onclick = startQuiz;
+$('retryQuizBtn').onclick = startQuiz;
+$('backPracticeBtn').onclick = () => {
+  document.querySelector('[data-tab="practiceTab"]').click();
+};
+
+$('toggleQuizDraftBtn').onclick = () => {
+  const hidden = $('quizDraftWrap').classList.toggle('hidden');
+  $('toggleQuizDraftBtn').textContent = hidden ? '✍️ 展開打字作答區' : '🔼 收合作答區';
+};
+
+$('quizShowAnsBtn').onclick = () => {
+  $('quizAnsArea').classList.remove('hidden');
+  $('quizShowAnsBtn').classList.add('hidden');
+};
+
+$('quizNextBtn').onclick = () => {
+  if (quizIdx < quizQueue.length - 1) {
+    quizIdx++;
+    renderQuizCard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    $('quizActive').classList.add('hidden');
+    $('quizResult').classList.remove('hidden');
+    $('quizDoneCount').textContent = quizQueue.length;
+  }
+};
+
+$('abortQuizBtn').onclick = () => {
+  if (confirm('確定提前結束本次抽考？')) {
+    $('quizActive').classList.add('hidden');
+    $('quizSetup').classList.remove('hidden');
+  }
+};
+
+// ==================== 題庫管理與匯入 ====================
+$('addManual').onclick = () => {
+  const q = $('newQ').value.trim();
+  const a = $('newA').value.trim();
+  if (!q || !a) return alert('請填寫完整題目及標準答案。');
+  cards.unshift({
+    id: makeId(),
+    kind: $('newKind').value,
+    q,
+    a,
+    subject: $('newSubject').value.trim()
+  });
+  $('newQ').value = '';
+  $('newA').value = '';
+  persist();
+  alert('已成功新增至題庫！');
+};
+
+function norm(s) {
+  return String(s ?? '').trim().toLowerCase().replace(/[\s＿_／/：:（）()]/g, '');
+}
+function getVal(row, aliases) {
+  const keys = Object.keys(row);
+  for (const a of aliases) {
+    const k = keys.find(x => norm(x) === norm(a));
+    if (k !== undefined) return row[k];
+  }
+  return '';
+}
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('fileStatus').textContent = '正在讀取檔案……';
+  try {
+    if (!window.XLSX) throw Error('Excel 解析元件載入失敗，請確認網路連線。');
+    let wb;
+    if (/\.csv$/i.test(f.name)) {
+      const text = await f.text();
+      wb = XLSX.read(text, { type: 'string', cellText: true });
+    } else {
+      const data = await f.arrayBuffer();
+      wb = XLSX.read(data, { type: 'array', cellText: true });
+    }
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+    parsed = [];
+    rows.forEach((r, i) => {
+      const q = getVal(r, ['題目', '考題', '問題', 'question', '題目內容']);
+      const a = getVal(r, ['標準答案', '答案', '參考答案', '解答', 'answer']);
+      const k = getVal(r, ['題型', '類型', 'type']) || '簡答題';
+      const subject = getVal(r, ['科目／章節', '科目/章節', '科目', '章節', '分類', 'subject', 'category']);
+      if (!String(q ?? '').trim() || !String(a ?? '').trim()) return;
+      parsed.push({
+        id: makeId(),
+        no: i + 1,
+        kind: /申論|論述|essay/i.test(String(k)) ? '申論題' : '簡答題',
+        q: String(q).trim(),
+        a: String(a).trim(),
+        subject: String(subject || '').trim()
+      });
+    });
+    $('fileStatus').textContent = `檔案：${f.name}｜辨識到 ${parsed.length} 題。`;
+    renderPreview();
+  } catch (err) {
+    $('fileStatus').textContent = '讀取失敗：' + err.message;
+  }
+});
+
+function renderPreview() {
+  $('preview').classList.remove('hidden');
+  $('previewList').innerHTML = '';
+  if (!parsed.length) {
+    $('previewList').textContent = '未辨識到有效題目，請確認第一列欄名包含「題目」與「標準答案」。';
+    return;
+  }
+  parsed.forEach((c, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'panel';
+    wrap.style.margin = '6px 0';
+    wrap.innerHTML = `<div class="small" style="font-weight:700">第 ${i + 1} 題（${c.kind}${c.subject ? '｜' + c.subject : ''}）</div><div style="margin-top:4px;font-weight:600">${c.q}</div>`;
+    $('previewList').append(wrap);
+  });
+}
+
+$('import').onclick = () => {
+  if (!parsed.length) return;
+  cards.push(...parsed);
+  const added = parsed.length;
+  parsed = [];
+  $('preview').classList.add('hidden');
+  $('file').value = '';
+  $('fileStatus').textContent = `已成功匯入 ${added} 題。`;
+  persist();
+  alert(`成功匯入 ${added} 題！`);
+};
+$('cancelPreview').onclick = () => {
+  $('preview').classList.add('hidden');
+  parsed = [];
+};
+
+function renderBank() {
+  const kw = ($('bankSearch').value || '').trim().toLowerCase();
+  const list = kw
+    ? cards.filter(c => c.q.toLowerCase().includes(kw) || (c.subject || '').toLowerCase().includes(kw))
+    : cards;
+  $('bank').innerHTML = '';
+  if (!list.length) {
+    $('bank').innerHTML = '<div class="small">找不到符合的題目。</div>';
+    return;
+  }
+  list.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    const desc = document.createElement('div');
+    desc.className = 'desc';
+    const meta = document.createElement('div');
+    meta.className = 'small';
+    meta.style.fontWeight = '700';
+    meta.textContent = `${c.kind}${c.subject ? '｜' + c.subject : ''}`;
+    const qDiv = document.createElement('div');
+    qDiv.className = 'q-preview';
+    qDiv.textContent = c.q;
+    desc.append(meta, qDiv);
+
+    const del = document.createElement('button');
+    del.className = 'danger sm';
+    del.textContent = '刪除';
+    del.onclick = () => {
+      if (confirm('確定刪除此題？')) {
+        cards = cards.filter(x => x.id !== c.id);
+        persist();
+      }
+    };
+    d.append(desc, del);
+    $('bank').append(d);
+  });
+}
+$('bankSearch').addEventListener('input', renderBank);
+
+$('restorePreset').onclick = () => {
+  if (confirm('確定還原預設的 58 題海巡題庫？（自行新增的題目將會被覆蓋）')) {
+    cards = JSON.parse(JSON.stringify(PRESET_CARDS));
+    persist();
+    alert('已還原預設 58 題題庫！');
+  }
+};
+
+$('export').onclick = () => {
+  const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '海巡考試題庫備份.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+function renderAll() {
+  $('total').textContent = cards.length;
+  renderSubjects();
+  buildQueue(current ? current.id : null);
+  renderBank();
+  updateQuizPoolInfo();
+}
+
+renderAll();
+</script>
+</body>
+</html>
