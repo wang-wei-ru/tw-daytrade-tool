@@ -625,10 +625,10 @@ function escapeAttr(str) {
 }
 
 const CLOZE_PATTERNS = [
-  /《[^》]{2,22}》第?\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
-  /(?:民事訴訟法|刑事訴訟法|行政程序法|行政罰法|行政執行法|國家賠償法|國家安全法|國家情報工作法|國家安全會議組織法|植物防疫檢疫法|災害防救法|中央法規標準法|中央行政機關組織基準法|臺灣地區與大陸地區人民關係條例)第?\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
+  /(?:民事訴訟法|刑事訴訟法|行政程序法|行政罰法|行政執行法|國家賠償法|國家安全法|國家情報工作法|國家安全會議組織法|植物防疫檢疫法|災害防救法|中央法規標準法|中央行政機關組織基準法|臺灣地區與大陸地區人民關係條例|海洋委員會海巡署各地區分署組織準則|行政院國家搜救指揮中心作業手冊|海洋委員會海巡署應變中心作業要點)第?\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
+  /(?<=《)[^》]{2,24}(?=》)/g,
+  /(?<=「)[^」]{2,20}(?=」)/g,
   /第\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
-  /「[^」]{2,20}」/g,
   /\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)/g,
   /(?:適當性原則|必要性原則|狹義比例原則|無罪推定原則|罪刑法定原則|罪疑唯利被告|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|涵攝|偵知|辨識|掌握|採取措施|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|國家搜救指揮中心|交通部|內政部|海洋委員會海巡署|艦隊分署|金馬澎分署|船舶自動辨識系統|AIS|漁船監控系統|VMS|4CISR)/g
 ];
@@ -660,7 +660,7 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     }
   });
 
-  const splitRegex = /[；;，,。:：）)\]\s、的之與及或和在為是等該此其且並以於對向從到將被由]+/g;
+  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將被由]+/g;
   let lastIdx = 0;
   let sm;
   while ((sm = splitRegex.exec(lineText)) !== null) {
@@ -732,7 +732,8 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     out += escapeHtml(lineText.slice(cursor, b.start));
     const safeWord = escapeHtml(b.text);
     if (clozeInteractionMode === 'type') {
-      const charCount = Array.from(b.text).length;
+      const pureText = b.text.replace(/[「」『』《》〈〉（）()、，,。．.；;：:\s]/g, '');
+      const charCount = Array.from(pureText).length || Array.from(b.text).length;
       const widthEm = Math.max(4.5, charCount * 1.15 + 1.4);
       out += `<span class="cloze-input-wrap"><input type="text" class="cloze-input" data-ans="${escapeAttr(b.text)}" style="width:${widthEm.toFixed(1)}em" placeholder="${charCount}字" autocomplete="off" spellcheck="false"><button type="button" class="cloze-peek-btn" title="看這格答案" onclick="revealSingleInput(this)">？</button></span>`;
     } else {
