@@ -430,6 +430,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
                 <option value="law">空格：僅法條/專詞</option>
               </select>
               <button id="toggleClozeModeBtn" class="secondary sm" type="button">切換完整原文</button>
+              <button id="rerollClozeBtn" class="secondary sm" type="button">🎲 換一組空格</button>
               <button id="revealAllClozeBtn" class="secondary sm" type="button">全部揭曉</button>
             </div>
           </div>
@@ -505,6 +506,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
             <span class="small" id="quizClozeHintText">點擊橘色方塊揭曉關鍵詞</span>
             <div class="row">
               <button id="quizToggleClozeBtn" class="secondary sm" type="button">切換完整原文</button>
+              <button id="quizRerollClozeBtn" class="secondary sm" type="button">🎲 換一組空格</button>
               <button id="quizRevealAllBtn" class="secondary sm" type="button">全部揭曉</button>
             </div>
           </div>
@@ -667,87 +669,106 @@ const CLOZE_PATTERNS = [
 ];
 
 let clozeDensity = 'high';
+let clozeRollSeed = 0;
 
-function applyClozeToLine(lineText, density = clozeDensity) {
+function seededRandom(seed) {
+  let t = (seed + 0x6D2B79F5) >>> 0;
+  return function() {
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRollSeed) {
   const candidates = [];
+  const highSpans = [];
 
+  // 1. 高優先：法條、引號專有名詞、數字時限/金額/距離、核心制度詞彙
   CLOZE_PATTERNS.forEach(regex => {
     regex.lastIndex = 0;
     let m;
     while ((m = regex.exec(lineText)) !== null) {
-      candidates.push({ start: m.index, end: m.index + m[0].length, text: m[0], prio: 2 });
+      const s = m.index;
+      const e = s + m[0].length;
+      candidates.push({ start: s, end: e, text: m[0], prio: 2 });
+      highSpans.push([s, e]);
     }
   });
 
-  if (density !== 'law') {
-    const segRegex = /[^；;，,。:：）)\]]{2,26}/g;
-    let cm;
-    while ((cm = segRegex.exec(lineText)) !== null) {
-      let sOff = cm.index;
-      const eOff = cm.index + cm[0].length;
-      const preMatch = lineText.slice(sOff, eOff).match(/^[\s(（]*[一二三四五六七八九十\dA-Za-z]+[）)、.．\s]+/);
-      if (preMatch) sOff += preMatch[0].length;
-
-      const rawSeg = lineText.slice(sOff, eOff).trim();
-      const cleanSeg = rawSeg.replace(/[。．、；，：:]+$/, '').trim();
-      if (cleanSeg.length < 2 || /^[及與或和於以在為是等之該此其與且並]$/.test(cleanSeg)) continue;
-
-      const idxSeg = lineText.indexOf(cleanSeg, sOff);
-      if (idxSeg !== -1) {
-        if (cleanSeg.length <= 13) {
-          candidates.push({ start: idxSeg, end: idxSeg + cleanSeg.length, text: cleanSeg, prio: 1 });
-        }
-        const chunkRegex = /[^的之與及或和在為是等以於對向從到且並]{2,10}/g;
-        let subM;
-        while ((subM = chunkRegex.exec(cleanSeg)) !== null) {
-          const sp = subM[0].trim();
-          if (sp.length >= 2) {
-            const spIdx = lineText.indexOf(sp, idxSeg);
-            if (spIdx !== -1 && spIdx + sp.length <= idxSeg + cleanSeg.length) {
-              candidates.push({ start: spIdx, end: spIdx + sp.length, text: sp, prio: 1 });
-            }
-          }
-        }
+  // 2. 以標點與連接詞/虛詞切分出語意詞塊，避免把長句從中間硬切斷
+  const splitRegex = /[；;，,。:：）)\]\s、的之與及或和在為是等該此其且並以於對向從到將被由]+/g;
+  let lastIdx = 0;
+  let sm;
+  while ((sm = splitRegex.exec(lineText)) !== null) {
+    const rawTok = lineText.slice(lastIdx, sm.index).trim();
+    const isListNo = /^[\s(（]*[一二三四五六七八九十\dA-Za-z]+[）)、.．\s]*$/.test(rawTok);
+    if (rawTok && !isListNo && rawTok.length >= 2 && !/^\d+$/.test(rawTok)) {
+      const s = lastIdx;
+      const e = sm.index;
+      if (!highSpans.some(([hs, he]) => !(e <= hs || s >= he))) {
+        candidates.push({ start: s, end: e, text: rawTok, prio: 1 });
+      }
+    }
+    lastIdx = sm.index + sm[0].length;
+  }
+  if (lastIdx < lineText.length) {
+    const rawTok = lineText.slice(lastIdx).trim();
+    const isListNo = /^[\s(（]*[一二三四五六七八九十\dA-Za-z]+[）)、.．\s]*$/.test(rawTok);
+    if (rawTok && !isListNo && rawTok.length >= 2 && !/^\d+$/.test(rawTok)) {
+      const s = lastIdx;
+      const e = lineText.length;
+      if (!highSpans.some(([hs, he]) => !(e <= hs || s >= he))) {
+        candidates.push({ start: s, end: e, text: rawTok, prio: 1 });
       }
     }
   }
 
-  candidates.sort((a, b) => a.start - b.start || b.prio - a.prio || (a.end - a.start) - (b.end - b.start));
-
-  const picked = [];
-  let lastEnd = 0;
-  for (const item of candidates) {
-    if (item.start >= lastEnd + 1) {
-      picked.push(item);
-      lastEnd = item.end;
-    }
-  }
-
-  const maxPerLine = density === 'high' ? 6 : (density === 'medium' ? 3 : 2);
-  let finalBlanks = picked;
-  if (picked.length > maxPerLine) {
-    const highs = picked.filter(x => x.prio === 2);
-    const others = picked.filter(x => x.prio !== 2);
-    if (highs.length >= maxPerLine) {
-      finalBlanks = highs.slice(0, maxPerLine);
-    } else {
-      const need = maxPerLine - highs.length;
-      const step = Math.max(1, Math.floor(others.length / need));
-      const sampled = [];
-      for (let i = 0; i < others.length && sampled.length < need; i += step) {
-        sampled.push(others[i]);
-      }
-      finalBlanks = highs.concat(sampled).sort((a, b) => a.start - b.start);
-    }
-  }
-
-  if (finalBlanks.length === 0) {
+  if (candidates.length === 0) {
     return escapeHtml(lineText);
   }
 
+  const maxPerLine = density === 'high' ? 6 : (density === 'medium' ? 3 : 2);
+
+  // 依 rollSeed 隨機打亂詞塊順序，讓同一題每次產生不同空格組合
+  const lineHash = Array.from(lineText).reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) >>> 0), 7);
+  const rand = seededRandom((rollSeed * 2654435761 + lineHash) >>> 0);
+
+  const highs = candidates.filter(c => c.prio === 2);
+  const others = candidates.filter(c => c.prio !== 2);
+
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [others[i], others[j]] = [others[j], others[i]];
+  }
+
+  // 若高優先詞超過上限，也做隨機抽樣；否則先挑高優先，再以隨機詞塊補滿
+  const pool = [];
+  if (highs.length > maxPerLine) {
+    const hCopy = [...highs];
+    for (let i = hCopy.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [hCopy[i], hCopy[j]] = [hCopy[j], hCopy[i]];
+    }
+    pool.push(...hCopy);
+  } else {
+    pool.push(...highs, ...others);
+  }
+
+  const picked = [];
+  for (const item of pool) {
+    const overlap = picked.some(p => !(item.end <= p.start || item.start >= p.end));
+    if (!overlap) {
+      picked.push(item);
+      if (picked.length >= maxPerLine) break;
+    }
+  }
+
+  picked.sort((a, b) => a.start - b.start);
+
   let out = '';
   let cursor = 0;
-  for (const b of finalBlanks) {
+  for (const b of picked) {
     out += escapeHtml(lineText.slice(cursor, b.start));
     const safeWord = escapeHtml(b.text);
     out += `<span class="cloze-blank" role="button" tabindex="0" onclick="this.classList.toggle('revealed')">${safeWord}</span>`;
@@ -878,6 +899,7 @@ $('clearResponse').onclick = () => { $('response').value = ''; };
 
 $('showClozeBtn').onclick = () => {
   if (!current) return;
+  clozeRollSeed++;
   practiceClozeMode = true;
   updatePracticeAnswerView();
   $('answerArea').classList.remove('hidden');
@@ -901,6 +923,13 @@ $('toggleClozeModeBtn').onclick = () => {
   updatePracticeAnswerView();
 };
 
+if ($('rerollClozeBtn')) {
+  $('rerollClozeBtn').onclick = () => {
+    clozeRollSeed++;
+    practiceClozeMode = true;
+    updatePracticeAnswerView();
+  };
+}
 $('revealAllClozeBtn').onclick = () => {
   $('a').querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
 };
@@ -991,6 +1020,7 @@ $('toggleQuizDraftBtn').onclick = () => {
 };
 
 $('quizShowClozeBtn').onclick = () => {
+  clozeRollSeed++;
   quizClozeMode = true;
   updateQuizAnswerView();
   $('quizAnsArea').classList.remove('hidden');
@@ -1009,6 +1039,13 @@ $('quizToggleClozeBtn').onclick = () => {
   updateQuizAnswerView();
 };
 
+if ($('quizRerollClozeBtn')) {
+  $('quizRerollClozeBtn').onclick = () => {
+    clozeRollSeed++;
+    quizClozeMode = true;
+    updateQuizAnswerView();
+  };
+}
 $('quizRevealAllBtn').onclick = () => {
   $('quizA').querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
 };
