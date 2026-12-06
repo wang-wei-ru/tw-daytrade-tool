@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#3c5673">
-<title>海巡考試默背練習室｜原文挖空＋隨機抽考版</title>
+<title>海巡考試默背練習室｜原文挖空＋填空測驗版</title>
 <style>
 :root{
   --bg:#f4f3ef;
@@ -20,7 +20,12 @@
   --quiz:#fdf3e7;
   --quiz-accent:#b86b14;
   --cloze-bg:#3c5673;
-  --cloze-quiz-bg:#b86b14;
+  --ok-bg:#e3f3e8;
+  --ok-ink:#1e6b38;
+  --ok-line:#469b63;
+  --err-bg:#fbeaea;
+  --err-ink:#962d2d;
+  --err-line:#c94a4a;
   --danger:#f8e8e6;
   --danger-ink:#8a3328;
 }
@@ -62,15 +67,15 @@ h1{font-size:19px;margin:0;letter-spacing:.3px}
   max-width:860px;
   margin:10px auto 0;
   display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:6px;
+  grid-template-columns:repeat(2,1fr);
+  gap:8px;
 }
 .tab-btn{
   border:1px solid var(--line);
   background:#f8f7f4;
   color:var(--muted);
   border-radius:10px;
-  padding:9px 6px;
+  padding:9px 8px;
   font-size:14px;
   font-weight:700;
   cursor:pointer;
@@ -81,10 +86,6 @@ h1{font-size:19px;margin:0;letter-spacing:.3px}
   background:var(--accent);
   color:#fff;
   border-color:var(--accent);
-}
-.tab-btn.quiz-tab.active{
-  background:var(--quiz-accent);
-  border-color:var(--quiz-accent);
 }
 main{max-width:860px;margin:0 auto;padding:12px 14px 24px}
 h2{font-size:18px;margin:0 0 10px}
@@ -134,7 +135,7 @@ textarea,input,select{
   color:var(--ink);
   min-height:44px;
 }
-textarea{min-height:115px;resize:vertical;line-height:1.6}
+textarea{min-height:110px;resize:vertical;line-height:1.6}
 .field{margin:10px 0}
 .field label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
 .pill{
@@ -147,7 +148,6 @@ textarea{min-height:115px;resize:vertical;line-height:1.6}
   font-size:13px;
   font-weight:700;
 }
-.pill.quiz-pill{background:var(--quiz);color:var(--quiz-accent)}
 .subject-tag{
   display:inline-block;
   font-size:13px;
@@ -172,11 +172,10 @@ textarea{min-height:115px;resize:vertical;line-height:1.6}
   padding:14px;
   margin-top:12px;
   font-size:16px;
-  line-height:1.85;
+  line-height:1.95;
 }
-.answer-box.quiz-ans{border-left-color:var(--quiz-accent)}
 .ans-line{
-  padding:4px 0;
+  padding:5px 0;
   border-bottom:1px dashed #ece8df;
 }
 .ans-line:last-child{border-bottom:0}
@@ -198,7 +197,6 @@ textarea{min-height:115px;resize:vertical;line-height:1.6}
   transition:background .15s,color .15s;
   box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);
 }
-.quiz-ans .cloze-blank{background:var(--cloze-quiz-bg)}
 .cloze-blank::after{
   content:"？";
   color:#fff;
@@ -217,12 +215,65 @@ textarea{min-height:115px;resize:vertical;line-height:1.6}
   border-bottom:2px solid var(--accent);
   border-radius:4px;
 }
-.quiz-ans .cloze-blank.revealed{
-  background:#fae8d4;
-  color:#7c4305;
-  border-bottom-color:var(--quiz-accent);
-}
 .cloze-blank.revealed::after{content:none}
+
+/* 填空輸入模式 */
+.cloze-input-wrap{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  margin:2px 3px;
+  vertical-align:baseline;
+}
+.cloze-input{
+  display:inline-block;
+  width:auto;
+  min-width:64px;
+  min-height:32px;
+  height:32px;
+  padding:2px 8px;
+  font-size:15px;
+  font-weight:600;
+  border:1.5px solid var(--accent);
+  border-radius:7px;
+  background:#fff;
+  color:var(--ink);
+  text-align:center;
+  line-height:1.2;
+}
+.cloze-input:focus{
+  outline:none;
+  box-shadow:0 0 0 2px rgba(60,86,115,.22);
+}
+.cloze-input.correct{
+  background:var(--ok-bg);
+  border-color:var(--ok-line);
+  color:var(--ok-ink);
+}
+.cloze-input.wrong{
+  background:var(--err-bg);
+  border-color:var(--err-line);
+  color:var(--err-ink);
+}
+.cloze-peek-btn{
+  min-height:28px;
+  height:28px;
+  padding:0 6px;
+  font-size:12px;
+  border-radius:6px;
+  background:#eceff3;
+  color:#27313c;
+}
+.cloze-ans-tag{
+  display:inline-block;
+  font-size:13px;
+  font-weight:700;
+  color:var(--ok-ink);
+  background:var(--ok-bg);
+  border-radius:5px;
+  padding:1px 6px;
+}
+
 .cloze-toolbar{
   display:flex;
   justify-content:space-between;
@@ -256,20 +307,19 @@ textarea{min-height:115px;resize:vertical;line-height:1.6}
 .item .q-preview{font-size:14px;margin-top:3px;color:var(--ink)}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .mode-switch{
-  display:flex;
-  background:#f0efeb;
+  display:inline-flex;
+  background:#e5e2da;
   padding:3px;
-  border-radius:10px;
+  border-radius:9px;
   gap:3px;
 }
 .mode-switch button{
-  min-height:36px;
-  padding:6px 10px;
-  font-size:13px;
+  min-height:32px;
+  padding:4px 10px;
+  font-size:12px;
   background:transparent;
   color:var(--muted);
-  border-radius:8px;
-  flex:1;
+  border-radius:7px;
 }
 .mode-switch button.active{
   background:#fff;
@@ -294,24 +344,6 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   grid-template-columns:1fr 1.15fr 1fr;
   gap:8px;
 }
-.quiz-summary-card{
-  background:var(--quiz);
-  border:1px solid #f0d7b8;
-  border-radius:14px;
-  padding:18px;
-  text-align:center;
-}
-.quiz-big-num{
-  font-size:34px;
-  font-weight:800;
-  color:var(--quiz-accent);
-  margin:4px 0;
-}
-@media(max-width:640px){
-  .grid-2{grid-template-columns:1fr}
-  .question-box{font-size:18px}
-}
-
 .tts-bar{
   display:flex;
   align-items:center;
@@ -323,18 +355,36 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   padding:8px 10px;
   margin:10px 0 4px;
 }
-.tts-bar.quiz-tts{background:#fdf7ef;border-color:#f0dfca}
 .tts-status{
   font-size:12px;
   color:var(--muted);
   font-weight:600;
   margin-left:auto;
 }
-.tts-speaking{
-  outline:2px solid var(--accent);
-  background:#eef3f8 !important;
+.edit-modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(20,25,30,.48);
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px;
 }
-
+.edit-modal{
+  background:#fff;
+  border-radius:16px;
+  max-width:640px;
+  width:100%;
+  max-height:90vh;
+  overflow-y:auto;
+  padding:18px;
+  box-shadow:0 12px 30px rgba(0,0,0,.22);
+}
+@media(max-width:640px){
+  .grid-2{grid-template-columns:1fr}
+  .question-box{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -346,7 +396,6 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   </div>
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="practiceTab">📖 題庫練習</button>
-    <button class="tab-btn quiz-tab" data-tab="quizTab">🎯 隨機抽考</button>
     <button class="tab-btn" data-tab="manageTab">⚙️ 題庫管理</button>
   </nav>
 </header>
@@ -354,7 +403,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <main>
   <section id="practiceTab">
     <div class="panel" style="padding:12px 14px">
-      <div class="grid-2" style="margin-bottom:8px">
+      <div class="grid-2">
         <div>
           <label class="small" for="subjectFilter">科目／章節</label>
           <select id="subjectFilter"><option value="all">全部科目</option></select>
@@ -368,13 +417,6 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
           </select>
         </div>
       </div>
-      <div class="row" style="justify-content:space-between">
-        <div class="mode-switch" style="flex:1;min-width:190px">
-          <button id="orderSeq" class="active">順序練習</button>
-          <button id="orderRand">🔀 隨機洗牌</button>
-        </div>
-        <button id="reshuffleBtn" class="secondary sm hidden">重新洗牌</button>
-      </div>
     </div>
 
     <div id="practiceEmpty" class="panel feedback hidden">目前沒有符合篩選條件的題目，請調整科目或題型。</div>
@@ -382,7 +424,10 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <div id="practiceCard" class="panel">
       <div class="row" style="justify-content:space-between">
         <span id="counter" class="pill">第 1 / 58 題</span>
-        <span id="kind" class="pill">簡答題</span>
+        <div class="row">
+          <button id="quickEditBtn" class="secondary sm" type="button" title="修改本題錯字">✏️ 勘誤</button>
+          <span id="kind" class="pill">簡答題</span>
+        </div>
       </div>
       <div id="subject" class="subject-tag"></div>
       <div class="question-box" id="q"></div>
@@ -401,20 +446,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
         <span id="ttsStatus" class="tts-status">繁中語音就緒</span>
       </div>
 
-
-      <div style="margin:6px 0 10px">
-        <button id="toggleDraftBtn" class="secondary sm" type="button">✍️ 展開打字作答區</button>
-      </div>
-
-      <div id="draftWrap" class="field hidden">
-        <label for="response">你的默背作答（選填，方便對照）</label>
-        <textarea id="response" placeholder="試著不看答案，輸入重點或完整內容……"></textarea>
-        <div class="row" style="margin-top:6px">
-          <button id="clearResponse" class="secondary sm" type="button">清空作答</button>
-        </div>
-      </div>
-
-      <div class="grid-2" style="margin-top:10px">
+      <div class="grid-2" style="margin-top:12px">
         <button id="showClozeBtn" type="button">🧩 原文挖空背誦</button>
         <button id="showAnswer" class="secondary" type="button">👀 顯示完整原文</button>
       </div>
@@ -422,116 +454,28 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
       <div id="answerArea" class="hidden">
         <div class="answer-box">
           <div class="cloze-toolbar" id="clozeToolbar">
-            <span class="small" id="clozeHintText">點擊藍色方塊可單獨揭曉該關鍵詞</span>
+            <div class="row" style="gap:6px">
+              <div class="mode-switch" id="clozeStyleSwitch">
+                <button id="clozeClickModeBtn" class="active" type="button">👆 點擊揭曉</button>
+                <button id="clozeTypeModeBtn" type="button">⌨️ 填空輸入</button>
+              </div>
+              <span class="small" id="clozeHintText">點擊藍色方塊揭曉關鍵詞</span>
+            </div>
             <div class="row">
-              <select id="clozeDensitySel" class="sm" style="width:auto;min-height:36px;padding:4px 8px;font-size:12px" title="挖空密集度">
+              <select id="clozeDensitySel" class="sm" style="width:auto;min-height:34px;padding:3px 8px;font-size:12px" title="挖空密集度">
                 <option value="high" selected>空格：密集多處</option>
                 <option value="medium">空格：適中</option>
                 <option value="law">空格：僅法條/專詞</option>
               </select>
-              <button id="toggleClozeModeBtn" class="secondary sm" type="button">切換完整原文</button>
               <button id="rerollClozeBtn" class="secondary sm" type="button">🎲 換一組空格</button>
+              <button id="checkClozeInputsBtn" class="sm hidden" type="button">✓ 核對答案</button>
               <button id="revealAllClozeBtn" class="secondary sm" type="button">全部揭曉</button>
+              <button id="toggleClozeModeBtn" class="secondary sm" type="button">切換完整原文</button>
             </div>
           </div>
+          <div id="clozeScoreBanner" class="small hidden" style="margin-bottom:8px;font-weight:700;color:var(--accent-dark)"></div>
           <div id="a"></div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="quizTab" class="hidden">
-    <div id="quizSetup" class="panel">
-      <h2>🎯 模擬隨機抽考</h2>
-      <p class="small">系統將從指定範圍中隨機抽選題目，模擬考場抽題測驗。</p>
-      <div class="field">
-        <label for="quizSubject">抽考科目範圍</label>
-        <select id="quizSubject"><option value="all">全部科目（全範圍綜合抽考）</option></select>
-      </div>
-      <div class="grid-2">
-        <div class="field" style="margin:0">
-          <label for="quizKind">題型篩選</label>
-          <select id="quizKind">
-            <option value="all">全部題型混合</option>
-            <option value="簡答題">僅抽簡答題</option>
-            <option value="申論題">僅抽申論題</option>
-          </select>
-        </div>
-        <div class="field" style="margin:0">
-          <label for="quizCount">抽考題數</label>
-          <select id="quizCount">
-            <option value="5">5 題（快速隨堂測驗）</option>
-            <option value="10" selected>10 題（標準抽考）</option>
-            <option value="15">15 題（進階練習）</option>
-            <option value="20">20 題（高強度模擬）</option>
-            <option value="999">全部符合題目</option>
-          </select>
-        </div>
-      </div>
-      <div id="quizPoolInfo" class="small" style="margin:12px 0">目前符合條件共有 58 題可抽取。</div>
-      <button id="startQuizBtn" class="quiz-btn" style="width:100%">🚀 開始隨機抽考</button>
-    </div>
-
-    <div id="quizActive" class="panel hidden">
-      <div class="row" style="justify-content:space-between">
-        <span id="quizCounter" class="pill quiz-pill">抽考第 1 / 10 題</span>
-        <span id="quizCardKind" class="pill">簡答題</span>
-      </div>
-      <div id="quizCardSubject" class="subject-tag"></div>
-      <div class="question-box" id="quizQ"></div>
-
-      <div class="tts-bar quiz-tts" id="quizTtsBar">
-        <button id="quizTtsReadQBtn" class="secondary sm" type="button">🔊 唸題目</button>
-        <button id="quizTtsReadABtn" class="secondary sm" type="button">🔊 唸答案</button>
-        <button id="quizTtsStopBtn" class="secondary sm hidden" type="button">⏹ 停止</button>
-        <span id="quizTtsStatus" class="tts-status">繁中語音就緒</span>
-      </div>
-
-
-      <div style="margin:6px 0 10px">
-        <button id="toggleQuizDraftBtn" class="secondary sm" type="button">✍️ 展開打字作答區</button>
-      </div>
-      <div id="quizDraftWrap" class="field hidden">
-        <textarea id="quizResponse" placeholder="輸入你的考場擬答……"></textarea>
-      </div>
-
-      <div id="quizRevealBtns" class="grid-2" style="margin-top:6px">
-        <button id="quizShowClozeBtn" class="quiz-btn" type="button">🧩 原文挖空提示</button>
-        <button id="quizShowAnsBtn" class="secondary" type="button">👀 顯示完整原文</button>
-      </div>
-
-      <div id="quizAnsArea" class="hidden">
-        <div class="answer-box quiz-ans">
-          <div class="cloze-toolbar" id="quizClozeToolbar">
-            <span class="small" id="quizClozeHintText">點擊橘色方塊揭曉關鍵詞</span>
-            <div class="row">
-              <button id="quizToggleClozeBtn" class="secondary sm" type="button">切換完整原文</button>
-              <button id="quizRerollClozeBtn" class="secondary sm" type="button">🎲 換一組空格</button>
-              <button id="quizRevealAllBtn" class="secondary sm" type="button">全部揭曉</button>
-            </div>
-          </div>
-          <div id="quizA"></div>
-        </div>
-        <div class="row" style="margin-top:14px">
-          <button id="quizNextBtn" class="quiz-btn" style="width:100%">下一題 ➔</button>
-        </div>
-      </div>
-
-      <hr>
-      <div class="row" style="justify-content:flex-end">
-        <button id="abortQuizBtn" class="secondary sm">結束本次抽考</button>
-      </div>
-    </div>
-
-    <div id="quizResult" class="panel hidden">
-      <div class="quiz-summary-card">
-        <div class="small" style="font-weight:700;color:var(--quiz-accent)">隨機抽考完成</div>
-        <div class="quiz-big-num"><span id="quizDoneCount">10</span> 題</div>
-        <div class="small">已完成本次全部抽考題目複習</div>
-      </div>
-      <div class="grid-2" style="margin-top:14px">
-        <button id="retryQuizBtn" class="quiz-btn">🔄 再抽考一次</button>
-        <button id="backPracticeBtn" class="secondary">📖 返回題庫練習</button>
       </div>
     </div>
   </section>
@@ -581,7 +525,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
     <div class="panel">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <h2 style="margin:0">③ 題庫清單與備份</h2>
+        <h2 style="margin:0">③ 題庫清單與勘誤備份</h2>
         <div class="row">
           <button class="secondary sm" id="restorePreset">還原預設 58 題</button>
           <button class="secondary sm" id="export">匯出 JSON</button>
@@ -600,6 +544,35 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <button id="prev" class="secondary">◀ 上一題</button>
     <button id="randomJumpBtn" class="quiz-btn">🎲 隨機跳題</button>
     <button id="next">下一題 ▶</button>
+  </div>
+</div>
+
+<!-- 單題勘誤編輯視窗 -->
+<div id="editModalBackdrop" class="edit-modal-backdrop hidden">
+  <div class="edit-modal" role="dialog" aria-modal="true">
+    <h2 style="margin-top:0">✏️ 編輯題目與標準答案</h2>
+    <div class="grid-2">
+      <div>
+        <label class="small" for="editKind">題型</label>
+        <select id="editKind"><option>簡答題</option><option>申論題</option></select>
+      </div>
+      <div>
+        <label class="small" for="editSubject">科目／章節</label>
+        <input id="editSubject">
+      </div>
+    </div>
+    <div class="field">
+      <label for="editQ">題目</label>
+      <textarea id="editQ"></textarea>
+    </div>
+    <div class="field">
+      <label for="editA">標準答案</label>
+      <textarea id="editA" style="min-height:170px"></textarea>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <button id="saveEditBtn" type="button">💾 儲存修改</button>
+      <button id="cancelEditBtn" class="secondary" type="button">取消</button>
+    </div>
   </div>
 </div>
 
@@ -626,24 +599,12 @@ try {
 let queue = [];
 let idx = 0;
 let current = null;
-let orderMode = 'seq';
 let parsed = [];
 let practiceClozeMode = true;
-
-let quizQueue = [];
-let quizIdx = 0;
-let quizClozeMode = true;
+let clozeInteractionMode = 'click'; // 'click' | 'type'
+let editingCardId = null;
 
 const makeId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 function persist() {
   try {
@@ -653,10 +614,14 @@ function persist() {
 }
 
 function escapeHtml(str) {
-  return str
+  return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/"/g, '&quot;');
 }
 
 const CLOZE_PATTERNS = [
@@ -684,7 +649,6 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
   const candidates = [];
   const highSpans = [];
 
-  // 1. 高優先：法條、引號專有名詞、數字時限/金額/距離、核心制度詞彙
   CLOZE_PATTERNS.forEach(regex => {
     regex.lastIndex = 0;
     let m;
@@ -696,7 +660,6 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     }
   });
 
-  // 2. 以標點與連接詞/虛詞切分出語意詞塊，避免把長句從中間硬切斷
   const splitRegex = /[；;，,。:：）)\]\s、的之與及或和在為是等該此其且並以於對向從到將被由]+/g;
   let lastIdx = 0;
   let sm;
@@ -729,8 +692,6 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
   }
 
   const maxPerLine = density === 'high' ? 6 : (density === 'medium' ? 3 : 2);
-
-  // 依 rollSeed 隨機打亂詞塊順序，讓同一題每次產生不同空格組合
   const lineHash = Array.from(lineText).reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) >>> 0), 7);
   const rand = seededRandom((rollSeed * 2654435761 + lineHash) >>> 0);
 
@@ -742,7 +703,6 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     [others[i], others[j]] = [others[j], others[i]];
   }
 
-  // 若高優先詞超過上限，也做隨機抽樣；否則先挑高優先，再以隨機詞塊補滿
   const pool = [];
   if (highs.length > maxPerLine) {
     const hCopy = [...highs];
@@ -771,11 +731,57 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
   for (const b of picked) {
     out += escapeHtml(lineText.slice(cursor, b.start));
     const safeWord = escapeHtml(b.text);
-    out += `<span class="cloze-blank" role="button" tabindex="0" onclick="this.classList.toggle('revealed')">${safeWord}</span>`;
+    if (clozeInteractionMode === 'type') {
+      const charCount = Array.from(b.text).length;
+      const widthEm = Math.max(4.5, charCount * 1.15 + 1.4);
+      out += `<span class="cloze-input-wrap"><input type="text" class="cloze-input" data-ans="${escapeAttr(b.text)}" style="width:${widthEm.toFixed(1)}em" placeholder="${charCount}字" autocomplete="off" spellcheck="false"><button type="button" class="cloze-peek-btn" title="看這格答案" onclick="revealSingleInput(this)">？</button></span>`;
+    } else {
+      out += `<span class="cloze-blank" role="button" tabindex="0" onclick="this.classList.toggle('revealed')">${safeWord}</span>`;
+    }
     cursor = b.end;
   }
   out += escapeHtml(lineText.slice(cursor));
   return out;
+}
+
+function normalizeForCheck(str) {
+  return String(str || '')
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/[「」『』《》〈〉（）()、，,。．.；;：:]/g, '')
+    .toLowerCase();
+}
+
+function revealSingleInput(btn) {
+  const wrap = btn.closest('.cloze-input-wrap');
+  if (!wrap) return;
+  const inp = wrap.querySelector('.cloze-input');
+  if (!inp) return;
+  const ans = inp.dataset.ans || '';
+  inp.value = ans;
+  inp.classList.remove('wrong');
+  inp.classList.add('correct');
+}
+
+function checkAllClozeInputs() {
+  const inputs = $('a').querySelectorAll('.cloze-input');
+  if (!inputs.length) return;
+  let right = 0;
+  inputs.forEach(inp => {
+    const expected = inp.dataset.ans || '';
+    const userVal = inp.value || '';
+    if (normalizeForCheck(userVal) === normalizeForCheck(expected) && normalizeForCheck(expected) !== '') {
+      inp.classList.remove('wrong');
+      inp.classList.add('correct');
+      right++;
+    } else {
+      inp.classList.remove('correct');
+      inp.classList.add('wrong');
+    }
+  });
+  const banner = $('clozeScoreBanner');
+  banner.textContent = `核對結果：答對 ${right} / ${inputs.length} 格（綠色正確，紅色可按「？」或「全部揭曉」對照）`;
+  banner.classList.remove('hidden');
 }
 
 function renderFormattedAnswer(containerEl, rawText, isCloze) {
@@ -793,6 +799,22 @@ function renderFormattedAnswer(containerEl, rawText, isCloze) {
     div.innerHTML = isCloze ? applyClozeToLine(trimmed) : escapeHtml(trimmed);
     containerEl.append(div);
   });
+
+  if (isCloze && clozeInteractionMode === 'type') {
+    const inputs = [...containerEl.querySelectorAll('.cloze-input')];
+    inputs.forEach((inp, i) => {
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (i + 1 < inputs.length) {
+            inputs[i + 1].focus();
+          } else {
+            checkAllClozeInputs();
+          }
+        }
+      });
+    });
+  }
 }
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -800,41 +822,35 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const target = btn.dataset.tab;
-    ['practiceTab', 'quizTab', 'manageTab'].forEach(id => {
+    ['practiceTab', 'manageTab'].forEach(id => {
       $(id).classList.toggle('hidden', id !== target);
     });
     $('bottomBar').classList.toggle('hidden', target !== 'practiceTab');
-    if (target === 'quizTab') updateQuizPoolInfo();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 });
 
 function renderSubjects() {
   const subjects = [...new Set(cards.map(c => c.subject).filter(Boolean))];
-  ['subjectFilter', 'quizSubject'].forEach(selId => {
-    const sel = $(selId);
-    const old = sel.value;
-    sel.innerHTML = selId === 'quizSubject'
-      ? '<option value="all">全部科目（全範圍綜合抽考）</option>'
-      : '<option value="all">全部科目</option>';
-    subjects.forEach(s => {
-      const o = document.createElement('option');
-      o.value = s;
-      o.textContent = s;
-      sel.append(o);
-    });
-    if ([...sel.options].some(o => o.value === old)) sel.value = old;
+  const sel = $('subjectFilter');
+  const old = sel.value;
+  sel.innerHTML = '<option value="all">全部科目</option>';
+  subjects.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = s;
+    sel.append(o);
   });
+  if ([...sel.options].some(o => o.value === old)) sel.value = old;
 }
 
 function buildQueue(keepCurrentId = null) {
   const f = $('filter').value;
   const sub = $('subjectFilter').value;
-  let filtered = cards.filter(c =>
+  queue = cards.filter(c =>
     (f === 'all' || c.kind === f) &&
     (sub === 'all' || c.subject === sub)
   );
-  queue = orderMode === 'rand' ? shuffleArray(filtered) : filtered;
   if (keepCurrentId) {
     const found = queue.findIndex(c => c.id === keepCurrentId);
     idx = found >= 0 ? found : 0;
@@ -846,12 +862,24 @@ function buildQueue(keepCurrentId = null) {
 
 function updatePracticeAnswerView() {
   if (!current) return;
+  $('clozeScoreBanner').classList.add('hidden');
   renderFormattedAnswer($('a'), current.a, practiceClozeMode);
-  $('clozeHintText').textContent = practiceClozeMode
-    ? '點擊藍色方塊可單獨揭曉該關鍵詞'
-    : '目前顯示完整原文（共 ' + current.a.length + ' 字）';
-  $('toggleClozeModeBtn').textContent = practiceClozeMode ? '切換完整原文' : '切換挖空模式';
+
+  const isType = practiceClozeMode && clozeInteractionMode === 'type';
+  $('clozeStyleSwitch').classList.toggle('hidden', !practiceClozeMode);
+  $('clozeDensitySel').classList.toggle('hidden', !practiceClozeMode);
+  $('rerollClozeBtn').classList.toggle('hidden', !practiceClozeMode);
+  $('checkClozeInputsBtn').classList.toggle('hidden', !isType);
   $('revealAllClozeBtn').classList.toggle('hidden', !practiceClozeMode);
+
+  if (!practiceClozeMode) {
+    $('clozeHintText').textContent = '目前顯示完整原文（共 ' + current.a.length + ' 字）';
+  } else if (isType) {
+    $('clozeHintText').textContent = '輸入關鍵詞後按 Enter 跳下一格，或按核對答案';
+  } else {
+    $('clozeHintText').textContent = '點擊藍色方塊揭曉關鍵詞';
+  }
+  $('toggleClozeModeBtn').textContent = practiceClozeMode ? '切換完整原文' : '切換挖空模式';
 }
 
 function showCard() {
@@ -867,35 +895,12 @@ function showCard() {
   $('kind').textContent = c.kind;
   $('subject').textContent = c.subject ? `📂 ${c.subject}` : '';
   $('q').textContent = c.q;
-  $('response').value = '';
   $('answerArea').classList.add('hidden');
 }
-
-$('orderSeq').onclick = () => {
-  orderMode = 'seq';
-  $('orderSeq').classList.add('active');
-  $('orderRand').classList.remove('active');
-  $('reshuffleBtn').classList.add('hidden');
-  buildQueue(current ? current.id : null);
-};
-$('orderRand').onclick = () => {
-  orderMode = 'rand';
-  $('orderRand').classList.add('active');
-  $('orderSeq').classList.remove('active');
-  $('reshuffleBtn').classList.remove('hidden');
-  buildQueue();
-};
-$('reshuffleBtn').onclick = () => buildQueue();
 
 ['filter', 'subjectFilter'].forEach(id => {
   $(id).addEventListener('change', () => buildQueue());
 });
-
-$('toggleDraftBtn').onclick = () => {
-  const hidden = $('draftWrap').classList.toggle('hidden');
-  $('toggleDraftBtn').textContent = hidden ? '✍️ 展開打字作答區' : '🔼 收合作答區';
-};
-$('clearResponse').onclick = () => { $('response').value = ''; };
 
 $('showClozeBtn').onclick = () => {
   if (!current) return;
@@ -904,6 +909,10 @@ $('showClozeBtn').onclick = () => {
   updatePracticeAnswerView();
   $('answerArea').classList.remove('hidden');
   $('answerArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (clozeInteractionMode === 'type') {
+    const firstInp = $('a').querySelector('.cloze-input');
+    if (firstInp) firstInp.focus();
+  }
 };
 
 $('showAnswer').onclick = () => {
@@ -914,24 +923,54 @@ $('showAnswer').onclick = () => {
   $('answerArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 
+$('clozeClickModeBtn').onclick = () => {
+  clozeInteractionMode = 'click';
+  $('clozeClickModeBtn').classList.add('active');
+  $('clozeTypeModeBtn').classList.remove('active');
+  updatePracticeAnswerView();
+};
+
+$('clozeTypeModeBtn').onclick = () => {
+  clozeInteractionMode = 'type';
+  $('clozeTypeModeBtn').classList.add('active');
+  $('clozeClickModeBtn').classList.remove('active');
+  updatePracticeAnswerView();
+  const firstInp = $('a').querySelector('.cloze-input');
+  if (firstInp) firstInp.focus();
+};
+
 $('clozeDensitySel').onchange = () => {
   clozeDensity = $('clozeDensitySel').value;
   if (practiceClozeMode) updatePracticeAnswerView();
 };
+
+$('rerollClozeBtn').onclick = () => {
+  clozeRollSeed++;
+  practiceClozeMode = true;
+  updatePracticeAnswerView();
+  if (clozeInteractionMode === 'type') {
+    const firstInp = $('a').querySelector('.cloze-input');
+    if (firstInp) firstInp.focus();
+  }
+};
+
+$('checkClozeInputsBtn').onclick = checkAllClozeInputs;
+
+$('revealAllClozeBtn').onclick = () => {
+  if (clozeInteractionMode === 'type') {
+    $('a').querySelectorAll('.cloze-input').forEach(inp => {
+      inp.value = inp.dataset.ans || '';
+      inp.classList.remove('wrong');
+      inp.classList.add('correct');
+    });
+  } else {
+    $('a').querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
+  }
+};
+
 $('toggleClozeModeBtn').onclick = () => {
   practiceClozeMode = !practiceClozeMode;
   updatePracticeAnswerView();
-};
-
-if ($('rerollClozeBtn')) {
-  $('rerollClozeBtn').onclick = () => {
-    clozeRollSeed++;
-    practiceClozeMode = true;
-    updatePracticeAnswerView();
-  };
-}
-$('revealAllClozeBtn').onclick = () => {
-  $('a').querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
 };
 
 $('prev').onclick = () => {
@@ -954,121 +993,49 @@ $('randomJumpBtn').onclick = () => {
   showCard();
 };
 
-function getQuizPool() {
-  const sub = $('quizSubject').value;
-  const kind = $('quizKind').value;
-  return cards.filter(c =>
-    (sub === 'all' || c.subject === sub) &&
-    (kind === 'all' || c.kind === kind)
-  );
+// ==================== 單題勘誤編輯 ====================
+function openEditModal(cardObj) {
+  if (!cardObj) return;
+  editingCardId = cardObj.id;
+  $('editKind').value = cardObj.kind || '簡答題';
+  $('editSubject').value = cardObj.subject || '';
+  $('editQ').value = cardObj.q || '';
+  $('editA').value = cardObj.a || '';
+  $('editModalBackdrop').classList.remove('hidden');
 }
 
-function updateQuizPoolInfo() {
-  const pool = getQuizPool();
-  $('quizPoolInfo').textContent = `目前符合條件共有 ${pool.length} 題可抽取。`;
-}
-['quizSubject', 'quizKind'].forEach(id => {
-  $(id).addEventListener('change', updateQuizPoolInfo);
-});
+$('quickEditBtn').onclick = () => {
+  if (current) openEditModal(current);
+};
 
-function startQuiz() {
-  const pool = getQuizPool();
-  if (!pool.length) {
-    alert('目前篩選條件下沒有可抽考的題目，請調整範圍。');
-    return;
+$('cancelEditBtn').onclick = () => {
+  editingCardId = null;
+  $('editModalBackdrop').classList.add('hidden');
+};
+
+$('saveEditBtn').onclick = () => {
+  if (!editingCardId) return;
+  const q = $('editQ').value.trim();
+  const a = $('editA').value.trim();
+  if (!q || !a) return alert('題目與標準答案不可為空白。');
+  const target = cards.find(c => c.id === editingCardId);
+  if (target) {
+    target.kind = $('editKind').value;
+    target.subject = $('editSubject').value.trim();
+    target.q = q;
+    target.a = a;
   }
-  const limit = parseInt($('quizCount').value, 10) || 10;
-  quizQueue = shuffleArray(pool).slice(0, limit);
-  quizIdx = 0;
-  $('quizSetup').classList.add('hidden');
-  $('quizResult').classList.add('hidden');
-  $('quizActive').classList.remove('hidden');
-  renderQuizCard();
-}
-
-function updateQuizAnswerView() {
-  const c = quizQueue[quizIdx];
-  renderFormattedAnswer($('quizA'), c.a, quizClozeMode);
-  $('quizClozeHintText').textContent = quizClozeMode
-    ? '點擊橘色方塊揭曉關鍵詞'
-    : '目前顯示完整原文（共 ' + c.a.length + ' 字）';
-  $('quizToggleClozeBtn').textContent = quizClozeMode ? '切換完整原文' : '切換挖空模式';
-  $('quizRevealAllBtn').classList.toggle('hidden', !quizClozeMode);
-}
-
-function renderQuizCard() {
-  const c = quizQueue[quizIdx];
-  $('quizCounter').textContent = `抽考第 ${quizIdx + 1} / ${quizQueue.length} 題`;
-  $('quizCardKind').textContent = c.kind;
-  $('quizCardSubject').textContent = c.subject ? `📂 ${c.subject}` : '';
-  $('quizQ').textContent = c.q;
-  $('quizResponse').value = '';
-  $('quizAnsArea').classList.add('hidden');
-  $('quizRevealBtns').classList.remove('hidden');
-  $('quizNextBtn').textContent = quizIdx === quizQueue.length - 1 ? '完成抽考，查看結果 ✓' : '下一題 ➔';
-}
-
-$('startQuizBtn').onclick = startQuiz;
-$('retryQuizBtn').onclick = startQuiz;
-$('backPracticeBtn').onclick = () => {
-  document.querySelector('[data-tab="practiceTab"]').click();
-};
-
-$('toggleQuizDraftBtn').onclick = () => {
-  const hidden = $('quizDraftWrap').classList.toggle('hidden');
-  $('toggleQuizDraftBtn').textContent = hidden ? '✍️ 展開打字作答區' : '🔼 收合作答區';
-};
-
-$('quizShowClozeBtn').onclick = () => {
-  clozeRollSeed++;
-  quizClozeMode = true;
-  updateQuizAnswerView();
-  $('quizAnsArea').classList.remove('hidden');
-  $('quizRevealBtns').classList.add('hidden');
-};
-
-$('quizShowAnsBtn').onclick = () => {
-  quizClozeMode = false;
-  updateQuizAnswerView();
-  $('quizAnsArea').classList.remove('hidden');
-  $('quizRevealBtns').classList.add('hidden');
-};
-
-$('quizToggleClozeBtn').onclick = () => {
-  quizClozeMode = !quizClozeMode;
-  updateQuizAnswerView();
-};
-
-if ($('quizRerollClozeBtn')) {
-  $('quizRerollClozeBtn').onclick = () => {
-    clozeRollSeed++;
-    quizClozeMode = true;
-    updateQuizAnswerView();
-  };
-}
-$('quizRevealAllBtn').onclick = () => {
-  $('quizA').querySelectorAll('.cloze-blank').forEach(el => el.classList.add('revealed'));
-};
-
-$('quizNextBtn').onclick = () => {
-  if (quizIdx < quizQueue.length - 1) {
-    quizIdx++;
-    renderQuizCard();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } else {
-    $('quizActive').classList.add('hidden');
-    $('quizResult').classList.remove('hidden');
-    $('quizDoneCount').textContent = quizQueue.length;
+  const wasHidden = $('answerArea').classList.contains('hidden');
+  editingCardId = null;
+  $('editModalBackdrop').classList.add('hidden');
+  persist();
+  if (!wasHidden) {
+    updatePracticeAnswerView();
+    $('answerArea').classList.remove('hidden');
   }
 };
 
-$('abortQuizBtn').onclick = () => {
-  if (confirm('確定提前結束本次抽考？')) {
-    $('quizActive').classList.add('hidden');
-    $('quizSetup').classList.remove('hidden');
-  }
-};
-
+// ==================== 題庫管理 ====================
 $('addManual').onclick = () => {
   const q = $('newQ').value.trim();
   const a = $('newA').value.trim();
@@ -1193,6 +1160,15 @@ function renderBank() {
     qDiv.textContent = c.q;
     desc.append(meta, qDiv);
 
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    actions.style.flexShrink = '0';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'secondary sm';
+    editBtn.textContent = '編輯';
+    editBtn.onclick = () => openEditModal(c);
+
     const del = document.createElement('button');
     del.className = 'danger sm';
     del.textContent = '刪除';
@@ -1202,14 +1178,15 @@ function renderBank() {
         persist();
       }
     };
-    d.append(desc, del);
+    actions.append(editBtn, del);
+    d.append(desc, actions);
     $('bank').append(d);
   });
 }
 $('bankSearch').addEventListener('input', renderBank);
 
 $('restorePreset').onclick = () => {
-  if (confirm('確定還原預設的 58 題海巡題庫？（自行新增的題目將會被覆蓋）')) {
+  if (confirm('確定還原預設的 58 題海巡題庫？（自行修改或新增的題目將會被覆蓋）')) {
     cards = JSON.parse(JSON.stringify(PRESET_CARDS));
     persist();
     alert('已還原預設 58 題題庫！');
@@ -1231,7 +1208,6 @@ function renderAll() {
   renderSubjects();
   buildQueue(current ? current.id : null);
   renderBank();
-  updateQuizPoolInfo();
 }
 
 renderAll();
@@ -1241,7 +1217,6 @@ const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in windo
 let ttsRate = 1.0;
 let ttsPlaying = false;
 let ttsQueue = [];
-let ttsActiveContext = null; // 'practice' | 'quiz'
 
 function cleanTextForSpeech(raw) {
   return String(raw || '')
@@ -1258,22 +1233,15 @@ function cleanTextForSpeech(raw) {
 function setTtsUiState(playing, labelText = '') {
   ttsPlaying = playing;
   if ($('ttsStopBtn')) $('ttsStopBtn').classList.toggle('hidden', !playing);
-  if ($('quizTtsStopBtn')) $('quizTtsStopBtn').classList.toggle('hidden', !playing);
   if ($('ttsStatus')) {
     $('ttsStatus').textContent = !ttsSupported
       ? '此瀏覽器不支援語音朗讀'
-      : (playing && ttsActiveContext === 'practice' ? (labelText || '正在朗讀…') : '繁中語音就緒');
-  }
-  if ($('quizTtsStatus')) {
-    $('quizTtsStatus').textContent = !ttsSupported
-      ? '此瀏覽器不支援語音朗讀'
-      : (playing && ttsActiveContext === 'quiz' ? (labelText || '正在朗讀…') : '繁中語音就緒');
+      : (playing ? (labelText || '正在朗讀…') : '繁中語音就緒');
   }
 }
 
 function stopSpeech() {
   ttsQueue = [];
-  ttsActiveContext = null;
   if (ttsSupported) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -1301,22 +1269,14 @@ function playNextTtsSegment() {
   utter.rate = ttsRate;
   utter.pitch = 1.0;
 
-  utter.onstart = () => {
-    setTtsUiState(true, item.label);
-  };
+  utter.onstart = () => setTtsUiState(true, item.label);
   utter.onend = () => {
-    if (ttsQueue.length) {
-      playNextTtsSegment();
-    } else {
-      setTtsUiState(false);
-    }
+    if (ttsQueue.length) playNextTtsSegment();
+    else setTtsUiState(false);
   };
   utter.onerror = () => {
-    if (ttsQueue.length) {
-      playNextTtsSegment();
-    } else {
-      setTtsUiState(false);
-    }
+    if (ttsQueue.length) playNextTtsSegment();
+    else setTtsUiState(false);
   };
 
   try {
@@ -1326,7 +1286,7 @@ function playNextTtsSegment() {
   }
 }
 
-function speakSegments(segments, context = 'practice') {
+function speakSegments(segments) {
   if (!ttsSupported) {
     alert('抱歉，你的瀏覽器目前不支援內建語音朗讀功能（可改用 Chrome、Edge 或 Safari 試用）。');
     return;
@@ -1336,7 +1296,6 @@ function speakSegments(segments, context = 'practice') {
     .map(s => ({ label: s.label, text: cleanTextForSpeech(s.raw) }))
     .filter(s => s.text.length > 0);
   if (!valid.length) return;
-  ttsActiveContext = context;
   ttsQueue = valid;
   playNextTtsSegment();
 }
@@ -1348,11 +1307,10 @@ if (ttsSupported && window.speechSynthesis.onvoiceschanged !== undefined) {
 if ($('ttsRateSel')) {
   $('ttsRateSel').onchange = () => {
     ttsRate = parseFloat($('ttsRateSel').value) || 1.0;
-    if (ttsPlaying && ttsActiveContext === 'practice') {
+    if (ttsPlaying) {
       const ctx = ttsQueue.slice();
       stopSpeech();
       if (ctx.length) {
-        ttsActiveContext = 'practice';
         ttsQueue = ctx;
         playNextTtsSegment();
       }
@@ -1360,66 +1318,33 @@ if ($('ttsRateSel')) {
   };
 }
 
-if ($('ttsReadQBtn')) {
-  $('ttsReadQBtn').onclick = () => {
-    if (!current) return;
-    speakSegments([{ label: '正在唸題目…', raw: current.q }], 'practice');
-  };
-}
-if ($('ttsReadABtn')) {
-  $('ttsReadABtn').onclick = () => {
-    if (!current) return;
-    speakSegments([{ label: '正在唸標準答案…', raw: current.a }], 'practice');
-  };
-}
-if ($('ttsReadBothBtn')) {
-  $('ttsReadBothBtn').onclick = () => {
-    if (!current) return;
-    speakSegments([
-      { label: '正在唸題目…', raw: current.q },
-      { label: '接著唸答案…', raw: current.a }
-    ], 'practice');
-  };
-}
-if ($('ttsStopBtn')) {
-  $('ttsStopBtn').onclick = stopSpeech;
-}
+$('ttsReadQBtn').onclick = () => {
+  if (!current) return;
+  speakSegments([{ label: '正在唸題目…', raw: current.q }]);
+};
+$('ttsReadABtn').onclick = () => {
+  if (!current) return;
+  speakSegments([{ label: '正在唸標準答案…', raw: current.a }]);
+};
+$('ttsReadBothBtn').onclick = () => {
+  if (!current) return;
+  speakSegments([
+    { label: '正在唸題目…', raw: current.q },
+    { label: '接著唸答案…', raw: current.a }
+  ]);
+};
+$('ttsStopBtn').onclick = stopSpeech;
 
-if ($('quizTtsReadQBtn')) {
-  $('quizTtsReadQBtn').onclick = () => {
-    const c = quizQueue[quizIdx];
-    if (!c) return;
-    speakSegments([{ label: '正在唸抽考題目…', raw: c.q }], 'quiz');
-  };
-}
-if ($('quizTtsReadABtn')) {
-  $('quizTtsReadABtn').onclick = () => {
-    const c = quizQueue[quizIdx];
-    if (!c) return;
-    speakSegments([{ label: '正在唸抽考答案…', raw: c.a }], 'quiz');
-  };
-}
-if ($('quizTtsStopBtn')) {
-  $('quizTtsStopBtn').onclick = stopSpeech;
-}
-
-// 切題、切分頁或離開頁面時自動停止朗讀，避免語音殘留
 const origShowCard = showCard;
 showCard = function() {
   stopSpeech();
   return origShowCard.apply(this, arguments);
-};
-const origRenderQuizCard = renderQuizCard;
-renderQuizCard = function() {
-  stopSpeech();
-  return origRenderQuizCard.apply(this, arguments);
 };
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', stopSpeech);
 });
 window.addEventListener('beforeunload', stopSpeech);
 setTtsUiState(false);
-
 </script>
 </body>
 </html>
