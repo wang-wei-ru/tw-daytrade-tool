@@ -539,27 +539,29 @@ body.in-game-tab{
   body.in-game-tab{padding-bottom:calc(320px + env(safe-area-inset-bottom))}
 }
 
-/* 文字切齊與題目附圖樣式 */
-.question-box, .mcq-q-compact{
+/* 文字切齊與題目附圖樣式：僅題目與「顯示完整原文」切齊，挖空與4選1維持向左靠齊 */
+.question-box{
   text-align:justify;
   text-justify:inter-ideograph;
 }
 .ans-line{
-  text-align:justify;
-  text-justify:inter-ideograph;
+  text-align:left;
   line-height:1.85;
 }
-.ans-line.indent-1{
+.ans-line.full-text{
+  text-align:justify;
+  text-justify:inter-ideograph;
+}
+.ans-line.full-text.indent-1{
   padding-left:2em;
   text-indent:-2em;
 }
-.ans-line.indent-2{
+.ans-line.full-text.indent-2{
   padding-left:3.5em;
   text-indent:-2.2em;
 }
-.mcq-ans-compact{
-  text-align:justify;
-  text-justify:inter-ideograph;
+.mcq-q-compact, .mcq-ans-compact{
+  text-align:left;
 }
 .ans-img-wrap{
   margin-top:12px;
@@ -581,6 +583,42 @@ body.in-game-tab{
   color:var(--muted);
   margin-top:6px;
   font-weight:600;
+}
+
+/* 一輪全刷模式切換鈕與進度條 */
+.mcq-mode-switch{
+  display:inline-flex;
+  background:#eceff3;
+  padding:3px;
+  border-radius:10px;
+  gap:3px;
+}
+.mcq-mode-btn{
+  min-height:32px;
+  padding:4px 10px;
+  font-size:13px;
+  font-weight:700;
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+}
+.mcq-mode-btn.active{
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.12);
+}
+.mcq-progress-track{
+  width:100%;
+  height:7px;
+  background:#e9e6de;
+  border-radius:99px;
+  overflow:hidden;
+}
+.mcq-progress-fill{
+  height:100%;
+  background:var(--quiz-accent);
+  border-radius:99px;
+  transition:width .25s ease;
 }
 </style>
 </head>
@@ -623,7 +661,6 @@ body.in-game-tab{
       <div class="row" style="justify-content:space-between">
         <span id="counter" class="pill">第 1 / 58 題</span>
         <div class="row">
-          <button id="quickEditBtn" class="secondary sm" type="button" title="修改本題錯字">✏️ 勘誤</button>
           <span id="kind" class="pill">簡答題</span>
         </div>
       </div>
@@ -680,12 +717,27 @@ body.in-game-tab{
   </section>
 
     <section id="gameTab" class="hidden">
-    <!-- 精簡頂部狀態列＋可收合篩選設定 -->
+    <!-- 精簡頂部狀態列＋模式切換＋可收合篩選設定 -->
     <div class="panel" style="padding:10px 12px;margin:8px 0">
       <div class="mcq-compact-header">
-        <span class="pill" id="mcqScorePill">答對：0 / 0 格（連對 0）</span>
+        <div class="mcq-mode-switch" role="group" aria-label="刷題模式切換">
+          <button id="mcqModeRoundBtn" class="mcq-mode-btn active" type="button">🔄 一輪全刷</button>
+          <button id="mcqModeRandomBtn" class="mcq-mode-btn" type="button">♾️ 隨機無限</button>
+        </div>
         <button id="toggleMcqFilterBtn" class="secondary sm" type="button">⚙️ 範圍／挖空數（5格）▾</button>
       </div>
+
+      <!-- 一輪全刷進度列與分數統計 -->
+      <div style="margin-top:8px">
+        <div class="row" style="justify-content:space-between;margin-bottom:4px">
+          <span class="small" id="mcqRoundProgressText" style="font-weight:700;color:var(--accent-dark)">本輪進度：1 / 58 題</span>
+          <span class="small" id="mcqScorePill" style="color:var(--muted);font-weight:600">答對：0 / 0 格（連對 0）</span>
+        </div>
+        <div id="mcqProgressBarWrap" class="mcq-progress-track">
+          <div id="mcqProgressBarFill" class="mcq-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+
       <div id="mcqFilterDrawer" class="mcq-filter-drawer hidden">
         <div class="grid-2" style="margin-bottom:8px">
           <div>
@@ -711,6 +763,17 @@ body.in-game-tab{
             <option value="all">全段高密度（70% 詞塊全挖）</option>
           </select>
         </div>
+      </div>
+    </div>
+
+    <!-- 一輪結束結算畫面（平日隱藏，刷完最後一題按下一題時顯示） -->
+    <div id="mcqRoundSummaryPanel" class="panel hidden" style="text-align:center;padding:24px 16px;margin:12px 0">
+      <div style="font-size:36px;margin-bottom:6px">🎉</div>
+      <h2 id="mcqSummaryTitle" style="margin-bottom:6px">恭喜完成本輪全刷！</h2>
+      <p id="mcqSummaryStats" class="small" style="font-size:15px;color:var(--ink);margin:8px 0 18px;line-height:1.7"></p>
+      <div class="grid-2" style="max-width:440px;margin:0 auto">
+        <button id="mcqRestartRoundBtn" class="quiz-btn" type="button">🔄 再刷一輪（重新洗牌）</button>
+        <button id="mcqRetryWrongBtn" class="secondary" type="button">🎯 只重練本輪錯題（0題）</button>
       </div>
     </div>
 
@@ -783,7 +846,7 @@ body.in-game-tab{
 
     <div class="panel">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <h2 style="margin:0">③ 題庫清單與勘誤備份</h2>
+        <h2 style="margin:0">③ 題庫清單與編輯備份</h2>
         <div class="row">
           <button class="secondary sm" id="restorePreset">還原預設 58 題</button>
           <button class="secondary sm" id="export">匯出 JSON</button>
@@ -1126,7 +1189,7 @@ function renderFormattedAnswer(containerEl, rawText, isCloze, cardObj = null) {
   lines.forEach(line => {
     const trimmed = line.trim();
     const div = document.createElement('div');
-    div.className = 'ans-line';
+    div.className = 'ans-line' + (isCloze ? ' cloze-line' : ' full-text');
     if (/^[（(][一二三四五六七八九十\d]+[）)]/.test(trimmed)) {
       div.classList.add('indent-2');
     } else if (/^[一二三四五六七八九十\d]+[、.．]/.test(trimmed) || /^[A-Z][、.．]/.test(trimmed)) {
@@ -1373,10 +1436,6 @@ function openEditModal(cardObj) {
   $('editA').value = cardObj.a || '';
   $('editModalBackdrop').classList.remove('hidden');
 }
-
-$('quickEditBtn').onclick = () => {
-  if (current) openEditModal(current);
-};
 
 $('cancelEditBtn').onclick = () => {
   editingCardId = null;
@@ -1718,23 +1777,144 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 window.addEventListener('beforeunload', stopSpeech);
 setTtsUiState(false);
 
-// ==================== 4選1 隨機多挖快答引擎 ====================
+// ==================== 4選1 洗牌題庫池＋隨機快答引擎 ====================
+const MCQ_ROUND_STORAGE_KEY = 'coastGuardMcqRoundState_v1';
+
+let mcqMode = 'round';         // 'round' (一輪全刷) | 'random' (隨機無限)
 let mcqRightCount = 0;
 let mcqTotalCount = 0;
 let mcqStreakCount = 0;
+
+// 一輪全刷狀態
+let mcqRoundQueue = [];        // 尚未抽出的題目 id 陣列（已用 Fisher-Yates 洗牌）
+let mcqRoundTotal = 0;         // 本輪總題數
+let mcqRoundAnsweredIds = [];  // 本輪已完成題目 id
+let mcqRoundWrongIds = new Set(); // 本輪有答錯任何一格的題目 id
+let mcqRoundSlotRight = 0;     // 本輪答對格數
+let mcqRoundSlotTotal = 0;     // 本輪作答總格數
+
 let mcqCurrentCard = null;
-let mcqSlots = [];      // [{ start, end, text, options, userPick, isCorrect }]
+let mcqSlots = [];             // [{ start, end, text, options, userPick, isCorrect }]
 let mcqActiveSlotIdx = 0;
+
+function fisherYatesShuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 function getGamePool() {
   const sub = $('gameSubjectFilter') ? $('gameSubjectFilter').value : 'all';
   const kind = $('gameKindFilter') ? $('gameKindFilter').value : 'all';
   const pool = cards.filter(c =>
     c.a && c.a.trim().length > 2 &&
+    extractAllMcqCandidates(c.a).length > 0 &&
     (sub === 'all' || c.subject === sub) &&
     (kind === 'all' || c.kind === kind)
   );
-  return pool.length ? pool : cards.filter(c => c.a && c.a.trim().length > 2);
+  return pool.length ? pool : cards.filter(c => c.a && c.a.trim().length > 2 && extractAllMcqCandidates(c.a).length > 0);
+}
+
+function saveMcqRoundState() {
+  try {
+    const state = {
+      mode: mcqMode,
+      sub: $('gameSubjectFilter') ? $('gameSubjectFilter').value : 'all',
+      kind: $('gameKindFilter') ? $('gameKindFilter').value : 'all',
+      queue: mcqRoundQueue,
+      total: mcqRoundTotal,
+      answeredIds: mcqRoundAnsweredIds,
+      wrongIds: [...mcqRoundWrongIds],
+      currentId: mcqCurrentCard ? mcqCurrentCard.id : null,
+      slotRight: mcqRoundSlotRight,
+      slotTotal: mcqRoundSlotTotal
+    };
+    localStorage.setItem(MCQ_ROUND_STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function loadMcqRoundState() {
+  try {
+    const raw = localStorage.getItem(MCQ_ROUND_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+
+function updateMcqHeaderProgress() {
+  const progText = $('mcqRoundProgressText');
+  const barWrap = $('mcqProgressBarWrap');
+  const barFill = $('mcqProgressBarFill');
+  const scorePill = $('mcqScorePill');
+
+  if (mcqMode === 'round') {
+    const completed = mcqRoundAnsweredIds.length;
+    const currentStep = mcqCurrentCard ? Math.min(completed + 1, mcqRoundTotal) : completed;
+    const pct = mcqRoundTotal > 0 ? Math.round((completed / mcqRoundTotal) * 100) : 0;
+    if (progText) progText.textContent = `本輪進度：${currentStep} / ${mcqRoundTotal} 題（剩 ${mcqRoundQueue.length} 題）`;
+    if (barWrap) barWrap.classList.remove('hidden');
+    if (barFill) barFill.style.width = `${pct}%`;
+    if (scorePill) scorePill.textContent = `本輪格數：${mcqRoundSlotRight} / ${mcqRoundSlotTotal}（連對 ${mcqStreakCount}）`;
+  } else {
+    if (progText) progText.textContent = `♾️ 純隨機無限刷（全題庫抽題）`;
+    if (barWrap) barWrap.classList.add('hidden');
+    if (scorePill) scorePill.textContent = `答對：${mcqRightCount} / ${mcqTotalCount} 格（連對 ${mcqStreakCount}）`;
+  }
+}
+
+function startNewMcqRound(customCardIds = null) {
+  const pool = getGamePool();
+  const validMap = new Map(pool.map(c => [c.id, c]));
+  const targetIds = customCardIds
+    ? customCardIds.filter(id => validMap.has(id))
+    : pool.map(c => c.id);
+
+  mcqRoundQueue = fisherYatesShuffle(targetIds);
+  mcqRoundTotal = mcqRoundQueue.length;
+  mcqRoundAnsweredIds = [];
+  mcqRoundWrongIds = new Set();
+  mcqRoundSlotRight = 0;
+  mcqRoundSlotTotal = 0;
+  mcqCurrentCard = null;
+
+  $('mcqRoundSummaryPanel').classList.add('hidden');
+  $('gameMcqPanel').classList.remove('hidden');
+  if (document.body.classList.contains('in-game-tab')) {
+    $('mcqStickyDock').classList.remove('hidden');
+  }
+  loadNextMcq();
+}
+
+function showMcqRoundSummary() {
+  mcqCurrentCard = null;
+  saveMcqRoundState();
+
+  $('gameMcqPanel').classList.add('hidden');
+  $('mcqStickyDock').classList.add('hidden');
+  $('mcqRoundSummaryPanel').classList.remove('hidden');
+
+  const wrongCount = mcqRoundWrongIds.size;
+  const perfectCardCount = Math.max(0, mcqRoundTotal - wrongCount);
+  const cardAcc = mcqRoundTotal > 0 ? Math.round((perfectCardCount / mcqRoundTotal) * 100) : 0;
+  const slotAcc = mcqRoundSlotTotal > 0 ? Math.round((mcqRoundSlotRight / mcqRoundSlotTotal) * 100) : 0;
+
+  $('mcqSummaryTitle').textContent = `🎉 恭喜完成一輪！題目全對率 ${cardAcc}%`;
+  $('mcqSummaryStats').innerHTML =
+    `本輪共刷完 <strong>${mcqRoundTotal}</strong> 題（全對通關 <strong>${perfectCardCount}</strong> 題，有錯題 <strong>${wrongCount}</strong> 題）<br>` +
+    `空格總命中率：<strong>${mcqRoundSlotRight} / ${mcqRoundSlotTotal}</strong> 格（<strong>${slotAcc}%</strong>）`;
+
+  const retryBtn = $('mcqRetryWrongBtn');
+  retryBtn.textContent = `🎯 只重練本輪錯題（${wrongCount}題）`;
+  retryBtn.disabled = (wrongCount === 0);
+  retryBtn.style.opacity = wrongCount === 0 ? '0.5' : '1';
+
+  updateMcqHeaderProgress();
+  if ($('mcqProgressBarFill')) $('mcqProgressBarFill').style.width = '100%';
 }
 
 function pickRandomFrom(arr, excludeId = null) {
@@ -1745,16 +1925,57 @@ function pickRandomFrom(arr, excludeId = null) {
   return srcArr[Math.floor(Math.random() * srcArr.length)];
 }
 
-function initGameTabOnOpen() {
-  if (!mcqCurrentCard) loadNextMcq();
+function setMcqModeUI(mode) {
+  mcqMode = mode;
+  $('mcqModeRoundBtn').classList.toggle('active', mode === 'round');
+  $('mcqModeRandomBtn').classList.toggle('active', mode === 'random');
+  if (mode === 'random') {
+    $('mcqRoundSummaryPanel').classList.add('hidden');
+    $('gameMcqPanel').classList.remove('hidden');
+    if (document.body.classList.contains('in-game-tab')) {
+      $('mcqStickyDock').classList.remove('hidden');
+    }
+  }
+  updateMcqHeaderProgress();
 }
 
-// 萃取題目答案中所有可作為4選1考點的候選詞（法條、專詞、數字、動詞短語全納入，題庫倍增）
+function initGameTabOnOpen() {
+  if (mcqCurrentCard) {
+    updateMcqHeaderProgress();
+    return;
+  }
+  const saved = loadMcqRoundState();
+  const curSub = $('gameSubjectFilter') ? $('gameSubjectFilter').value : 'all';
+  const curKind = $('gameKindFilter') ? $('gameKindFilter').value : 'all';
+
+  if (saved && saved.mode === 'round' && saved.sub === curSub && saved.kind === curKind && saved.total > 0) {
+    const poolMap = new Map(getGamePool().map(c => [c.id, c]));
+    mcqRoundQueue = (saved.queue || []).filter(id => poolMap.has(id));
+    mcqRoundTotal = saved.total;
+    mcqRoundAnsweredIds = (saved.answeredIds || []).filter(id => poolMap.has(id));
+    mcqRoundWrongIds = new Set((saved.wrongIds || []).filter(id => poolMap.has(id)));
+    mcqRoundSlotRight = saved.slotRight || 0;
+    mcqRoundSlotTotal = saved.slotTotal || 0;
+    setMcqModeUI('round');
+
+    if (saved.currentId && poolMap.has(saved.currentId)) {
+      setupMcqForCard(poolMap.get(saved.currentId));
+      return;
+    }
+    if (mcqRoundQueue.length > 0) {
+      loadNextMcq();
+      return;
+    }
+  }
+  setMcqModeUI(mcqMode);
+  if (mcqMode === 'round') startNewMcqRound();
+  else loadNextMcq();
+}
+
 function extractAllMcqCandidates(ansText) {
   const candidates = [];
   const highSpans = [];
 
-  // 1. 高優先：法條、書名號、引號、數字單位、海巡/法律專有名詞
   CLOZE_PATTERNS.forEach(re => {
     re.lastIndex = 0;
     let m;
@@ -1767,8 +1988,7 @@ function extractAllMcqCandidates(ansText) {
     }
   });
 
-  // 2. 一般關鍵詞塊（跟原文挖空一樣切分，讓同一題每次都能抽出不同空格）
-  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將由\r\n]+/g;
+  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將由]+/g;
   let lastIdx = 0;
   let sm;
   const pushPlain = (rawStr, s, e) => {
@@ -1794,7 +2014,6 @@ function extractAllMcqCandidates(ansText) {
     pushPlain(ansText.slice(lastIdx), lastIdx, ansText.length);
   }
 
-  // 去除完全重疊重複區間
   const unique = [];
   candidates.sort((a, b) => (b.prio - a.prio) || (a.start - b.start));
   for (const c of candidates) {
@@ -1805,7 +2024,7 @@ function extractAllMcqCandidates(ansText) {
   return unique;
 }
 
-// 依據正確答案的詞性與字數，動態生成高度逼真的 3 個誘答選項
+// 干擾項維持從「全題庫」隨機抓取，避免第二輪背選項位置
 function buildOptionsForTarget(correctAns, currentCard) {
   const isArticle = /第?\d+(?:之\d+)?條/.test(correctAns);
   const isNumberUnit = /^\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)/.test(correctAns);
@@ -1830,7 +2049,6 @@ function buildOptionsForTarget(correctAns, currentCard) {
     return !/條/.test(t) && !/^\d/.test(t);
   };
 
-  // 優先挑選同詞性且字數相近（差距 <= 3字）的詞，避免一眼看出長短破綻
   const scoreDistractor = (t) => {
     let sc = 0;
     if (matchCategory(t)) sc += 10;
@@ -1848,49 +2066,38 @@ function buildOptionsForTarget(correctAns, currentCard) {
   poolArr.sort((a, b) => scoreDistractor(b) - scoreDistractor(a));
   const pickedDistractors = poolArr.slice(0, 3);
 
-  // 若是法條條號，混入同法規的鄰近條號干擾項（例如第138條 -> 第136條 / 第139條），防止用條號猜題
   if (isArticle && pickedDistractors.length >= 2) {
     const artMatch = correctAns.match(/^(.*第)(\d+)(條.*)$/);
     if (artMatch) {
       const prefix = artMatch[1];
       const n = parseInt(artMatch[2], 10);
       const suffix = artMatch[3];
-      const fakeArts = [n + 1, n + 2, n > 1 ? n - 1 : n + 3, n > 2 ? n - 2 : n + 4]
-        .filter(x => x !== n && x > 0)
-        .map(x => `${prefix}${x}${suffix}`);
-      for (let i = fakeArts.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [fakeArts[i], fakeArts[j]] = [fakeArts[j], fakeArts[i]];
-      }
+      const fakeArts = fisherYatesShuffle(
+        [n + 1, n + 2, n > 1 ? n - 1 : n + 3, n > 2 ? n - 2 : n + 4]
+          .filter(x => x !== n && x > 0)
+          .map(x => `${prefix}${x}${suffix}`)
+      );
       if (fakeArts[0]) pickedDistractors[0] = fakeArts[0];
       if (fakeArts[1] && pickedDistractors.length >= 3) pickedDistractors[1] = fakeArts[1];
     }
   }
 
-  // 若是數字＋單位，混入 2 個微調數字干擾項（例如 10日 -> 7日 / 14日 / 15日）
   if (isNumberUnit && pickedDistractors.length >= 2) {
     const numMatch = correctAns.match(/^(\d+)(.*)$/);
     if (numMatch) {
       const n = parseInt(numMatch[1], 10);
       const unit = numMatch[2];
-      const fakeNums = [n + 1, n + 2, n + 5, n > 2 ? n - 1 : n + 3, n > 3 ? n - 2 : n + 7, n * 2]
-        .filter(x => x !== n && x > 0)
-        .map(x => `${x}${unit}`);
-      for (let i = fakeNums.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [fakeNums[i], fakeNums[j]] = [fakeNums[j], fakeNums[i]];
-      }
+      const fakeNums = fisherYatesShuffle(
+        [n + 1, n + 2, n + 5, n > 2 ? n - 1 : n + 3, n > 3 ? n - 2 : n + 7, n * 2]
+          .filter(x => x !== n && x > 0)
+          .map(x => `${x}${unit}`)
+      );
       if (fakeNums[0]) pickedDistractors[0] = fakeNums[0];
       if (fakeNums[1] && pickedDistractors.length >= 3) pickedDistractors[1] = fakeNums[1];
     }
   }
 
-  const options = [correctAns, ...pickedDistractors.slice(0, 3)];
-  for (let i = options.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [options[i], options[j]] = [options[j], options[i]];
-  }
-  return options;
+  return fisherYatesShuffle([correctAns, ...pickedDistractors.slice(0, 3)]);
 }
 
 function setupMcqForCard(card) {
@@ -1904,13 +2111,7 @@ function setupMcqForCard(card) {
     ? Math.max(3, Math.ceil(allCands.length * 0.7))
     : (parseInt(rawVal, 10) || 5);
 
-  // 隨機洗牌所有候選詞，確保每次重抽或重遇到同一題都會挖到不同位置！
-  const shuffled = [...allCands];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-
+  const shuffled = fisherYatesShuffle(allCands);
   const chosen = shuffled.slice(0, Math.min(desiredBlanks, shuffled.length));
   chosen.sort((a, b) => a.start - b.start);
 
@@ -1924,9 +2125,12 @@ function setupMcqForCard(card) {
   }));
   mcqActiveSlotIdx = 0;
 
-  $('mcqSubTag').textContent = `${card.kind}${card.subject ? '｜' + card.subject : ''}`;
+  $('mcqSubTag').textContent = `${card.kind}${card.subject ? '｜' + card.subject : ''}（第 ${card.no || '?'} 題）`;
   $('mcqQ').textContent = card.q;
   $('mcqFeedback').classList.add('hidden');
+
+  updateMcqHeaderProgress();
+  saveMcqRoundState();
   renderMcqState();
 }
 
@@ -1934,9 +2138,8 @@ function renderMcqState() {
   if (!mcqCurrentCard || !mcqSlots.length) return;
 
   const solvedCount = mcqSlots.filter(s => s.userPick !== null).length;
-  $('mcqProgressHint').textContent = `目前作答：第 (${mcqActiveSlotIdx + 1}) 格｜進度 ${solvedCount} / ${mcqSlots.length} 格`;
+  $('mcqProgressHint').textContent = `目前作答：第 (${mcqActiveSlotIdx + 1}) 格｜本題進度 ${solvedCount} / ${mcqSlots.length} 格`;
 
-  // 組合帶有多個可點擊空格的答案全文
   let htmlOut = '';
   let cursor = 0;
   mcqSlots.forEach((slot, sIdx) => {
@@ -1975,7 +2178,6 @@ function renderMcqState() {
     activePillEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  // 渲染目前作用中空格的 4 個選項
   const activeSlot = mcqSlots[mcqActiveSlotIdx];
   const optBox = $('mcqOptions');
   optBox.innerHTML = '';
@@ -1998,30 +2200,41 @@ function renderMcqState() {
       activeSlot.isCorrect = (opt === activeSlot.text);
 
       mcqTotalCount++;
+      if (mcqMode === 'round') mcqRoundSlotTotal++;
+
       const fb = $('mcqFeedback');
       fb.classList.remove('ok', 'err');
       if (activeSlot.isCorrect) {
         mcqRightCount++;
         mcqStreakCount++;
+        if (mcqMode === 'round') mcqRoundSlotRight++;
         fb.classList.add('ok');
         fb.innerHTML = `✅ 第 (${mcqActiveSlotIdx + 1}) 格答對：「${escapeHtml(activeSlot.text)}」`;
       } else {
         mcqStreakCount = 0;
+        if (mcqMode === 'round' && mcqCurrentCard) {
+          mcqRoundWrongIds.add(mcqCurrentCard.id);
+        }
         fb.classList.add('err');
         fb.innerHTML = `❌ 第 (${mcqActiveSlotIdx + 1}) 格答錯！正解：「${escapeHtml(activeSlot.text)}」`;
       }
-      $('mcqScorePill').textContent = `答對：${mcqRightCount} / ${mcqTotalCount} 格（連對 ${mcqStreakCount}）`;
+      updateMcqHeaderProgress();
       fb.classList.remove('hidden');
 
-      // 自動跳到下一個尚未作答的空格
       const nextUnanswered = mcqSlots.findIndex(s => s.userPick === null);
       if (nextUnanswered !== -1) {
         mcqActiveSlotIdx = nextUnanswered;
       } else {
         const allOk = mcqSlots.every(s => s.isCorrect);
+        if (mcqMode === 'round' && mcqCurrentCard && !mcqRoundAnsweredIds.includes(mcqCurrentCard.id)) {
+          mcqRoundAnsweredIds.push(mcqCurrentCard.id);
+        }
+        saveMcqRoundState();
+        updateMcqHeaderProgress();
+        const isLastInRound = (mcqMode === 'round' && mcqRoundQueue.length === 0);
         fb.innerHTML += allOk
-          ? ` ｜ 🎉 本題全通關！`
-          : ` ｜ 本題已完成，可重抽或下一題`;
+          ? (isLastInRound ? ` ｜ 🎉 本題全通關！按「下一題」看本輪結算` : ` ｜ 🎉 本題全通關！`)
+          : (isLastInRound ? ` ｜ 本輪最後一題完成，按「下一題」看結算` : ` ｜ 本題已完成，可重抽或下一題`);
       }
       renderMcqState();
     };
@@ -2030,11 +2243,53 @@ function renderMcqState() {
 }
 
 function loadNextMcq() {
-  const pool = getGamePool().filter(c => extractAllMcqCandidates(c.a).length > 0);
-  const card = pickRandomFrom(pool, mcqCurrentCard ? mcqCurrentCard.id : null);
-  setupMcqForCard(card);
+  const pool = getGamePool();
+  if (!pool.length) return;
+
+  if (mcqMode === 'round') {
+    if (mcqCurrentCard && !mcqRoundAnsweredIds.includes(mcqCurrentCard.id)) {
+      mcqRoundAnsweredIds.push(mcqCurrentCard.id);
+    }
+
+    const poolMap = new Map(pool.map(c => [c.id, c]));
+    let nextCard = null;
+    while (mcqRoundQueue.length > 0 && !nextCard) {
+      const nextId = mcqRoundQueue.pop();
+      nextCard = poolMap.get(nextId) || null;
+    }
+
+    if (!nextCard) {
+      showMcqRoundSummary();
+      return;
+    }
+    setupMcqForCard(nextCard);
+  } else {
+    const card = pickRandomFrom(pool, mcqCurrentCard ? mcqCurrentCard.id : null);
+    setupMcqForCard(card);
+  }
 }
 
+$('mcqModeRoundBtn').onclick = () => {
+  if (mcqMode === 'round') return;
+  setMcqModeUI('round');
+  mcqCurrentCard = null;
+  initGameTabOnOpen();
+};
+$('mcqModeRandomBtn').onclick = () => {
+  if (mcqMode === 'random') return;
+  setMcqModeUI('random');
+  if (!mcqCurrentCard) loadNextMcq();
+};
+$('mcqRestartRoundBtn').onclick = () => {
+  startNewMcqRound();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('mcqRetryWrongBtn').onclick = () => {
+  const wrongIds = [...mcqRoundWrongIds];
+  if (!wrongIds.length) return;
+  startNewMcqRound(wrongIds);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 $('mcqNextBtn').onclick = () => {
   loadNextMcq();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2064,7 +2319,10 @@ if ($('mcqBlankCountSel')) {
 }
 ['gameSubjectFilter', 'gameKindFilter'].forEach(id => {
   if ($(id)) {
-    $(id).addEventListener('change', loadNextMcq);
+    $(id).addEventListener('change', () => {
+      if (mcqMode === 'round') startNewMcqRound();
+      else loadNextMcq();
+    });
   }
 });
 </script>
