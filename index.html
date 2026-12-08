@@ -385,6 +385,159 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   .grid-2{grid-template-columns:1fr}
   .question-box{font-size:18px}
 }
+
+/* 4選1 速配快答樣式 */
+.mcq-slot-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:56px;
+  padding:2px 10px;
+  margin:2px 3px;
+  border-radius:7px;
+  font-weight:700;
+  font-size:15px;
+  cursor:pointer;
+  border:1.5px solid var(--accent);
+  background:#e8eff7;
+  color:var(--accent-dark);
+  transition:.15s;
+}
+.mcq-slot-pill.active{
+  background:var(--quiz-accent);
+  border-color:var(--quiz-accent);
+  color:#fff;
+  box-shadow:0 0 0 3px rgba(184,107,20,.25);
+}
+.mcq-slot-pill.done-ok{
+  background:var(--ok-bg);
+  border-color:var(--ok-line);
+  color:var(--ok-ink);
+}
+.mcq-slot-pill.done-err{
+  background:var(--err-bg);
+  border-color:var(--err-line);
+  color:var(--err-ink);
+}
+.mcq-options{
+  display:grid;
+  gap:8px;
+  margin-top:12px;
+}
+.mcq-opt-btn{
+  width:100%;
+  justify-content:flex-start;
+  text-align:left;
+  background:#f7f6f2;
+  color:var(--ink);
+  border:1.5px solid var(--line);
+  padding:12px 14px;
+  font-size:15px;
+  line-height:1.5;
+}
+.mcq-opt-btn.correct{
+  background:var(--ok-bg);
+  border-color:var(--ok-line);
+  color:var(--ok-ink);
+}
+.mcq-opt-btn.wrong{
+  background:var(--err-bg);
+  border-color:var(--err-line);
+  color:var(--err-ink);
+}
+/* 4選1 單手操作底部固定操作區 */
+body.in-game-tab{
+  padding-bottom:calc(275px + env(safe-area-inset-bottom));
+}
+.mcq-compact-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.mcq-filter-drawer{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--line);
+}
+.mcq-q-compact{
+  font-size:16px;
+  font-weight:700;
+  line-height:1.5;
+  padding:4px 0 6px;
+  color:var(--ink);
+}
+.mcq-ans-compact{
+  background:#faf9f6;
+  border:1px solid #e9e6de;
+  border-left:4px solid var(--accent);
+  border-radius:10px;
+  padding:10px 12px;
+  margin-top:6px;
+  font-size:15px;
+  line-height:1.85;
+}
+.mcq-sticky-dock{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:rgba(255,255,255,.98);
+  backdrop-filter:blur(10px);
+  border-top:1.5px solid var(--line);
+  box-shadow:0 -4px 16px rgba(0,0,0,.07);
+  padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+  z-index:35;
+}
+.mcq-dock-inner{
+  max-width:860px;
+  margin:0 auto;
+}
+.mcq-dock-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  margin-bottom:6px;
+}
+.mcq-dock-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+}
+.mcq-dock-grid .mcq-opt-btn{
+  padding:9px 10px;
+  min-height:42px;
+  font-size:14px;
+  line-height:1.35;
+}
+.mcq-dock-actions{
+  display:grid;
+  grid-template-columns:1fr 1.2fr;
+  gap:8px;
+  margin-top:7px;
+}
+.mcq-dock-actions button{
+  min-height:40px;
+  padding:7px 10px;
+  font-size:14px;
+}
+.mcq-toast{
+  font-size:13px;
+  font-weight:700;
+  padding:4px 8px;
+  border-radius:7px;
+  margin-bottom:6px;
+  background:var(--soft);
+  color:var(--accent-dark);
+}
+.mcq-toast.ok{background:var(--ok-bg);color:var(--ok-ink)}
+.mcq-toast.err{background:var(--err-bg);color:var(--err-ink)}
+@media(max-width:480px){
+  .mcq-dock-grid{grid-template-columns:1fr}
+  body.in-game-tab{padding-bottom:calc(320px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -394,8 +547,9 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <h1>海巡考試默背練習室</h1>
     <span class="badge-total">題庫共 <span id="total">0</span> 題</span>
   </div>
-  <nav class="tabs" role="tablist">
+  <nav class="tabs" role="tablist" style="grid-template-columns:repeat(3,1fr)">
     <button class="tab-btn active" data-tab="practiceTab">📖 題庫練習</button>
+    <button class="tab-btn" data-tab="gameTab">🎯 4選1快答</button>
     <button class="tab-btn" data-tab="manageTab">⚙️ 題庫管理</button>
   </nav>
 </header>
@@ -463,6 +617,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
             </div>
             <div class="row">
               <select id="clozeDensitySel" class="sm" style="width:auto;min-height:34px;padding:3px 8px;font-size:12px" title="挖空密集度">
+                <option value="ultra">空格：全背地獄（極密）</option>
                 <option value="high" selected>空格：密集多處</option>
                 <option value="medium">空格：適中</option>
                 <option value="law">空格：僅法條/專詞</option>
@@ -479,6 +634,65 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
       </div>
     </div>
   </section>
+
+    <section id="gameTab" class="hidden">
+    <!-- 精簡頂部狀態列＋可收合篩選設定 -->
+    <div class="panel" style="padding:10px 12px;margin:8px 0">
+      <div class="mcq-compact-header">
+        <span class="pill" id="mcqScorePill">答對：0 / 0 格（連對 0）</span>
+        <button id="toggleMcqFilterBtn" class="secondary sm" type="button">⚙️ 範圍／挖空數（5格）▾</button>
+      </div>
+      <div id="mcqFilterDrawer" class="mcq-filter-drawer hidden">
+        <div class="grid-2" style="margin-bottom:8px">
+          <div>
+            <label class="small" for="gameSubjectFilter">出題科目範圍</label>
+            <select id="gameSubjectFilter"><option value="all">全部科目（58題）</option></select>
+          </div>
+          <div>
+            <label class="small" for="gameKindFilter">出題題型</label>
+            <select id="gameKindFilter">
+              <option value="all">全部題型</option>
+              <option value="簡答題">僅簡答題</option>
+              <option value="申論題">僅申論題</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="small" for="mcqBlankCountSel">每題挖空數量</label>
+          <select id="mcqBlankCountSel">
+            <option value="3">每題挖 3 格（暖身快刷）</option>
+            <option value="5" selected>每題挖 5 格（標準密集）</option>
+            <option value="8">每題挖 8 格（重度全背）</option>
+            <option value="12">每題挖 12 格（申論地獄）</option>
+            <option value="all">全段高密度（70% 詞塊全挖）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 題幹與挖空內文區（上方閱讀，底部固定選答＋跳題） -->
+    <div id="gameMcqPanel" class="panel" style="padding:12px 14px;margin:8px 0">
+      <div id="mcqSubTag" class="subject-tag" style="margin-top:0"></div>
+      <div id="mcqQ" class="mcq-q-compact"></div>
+      <div id="mcqPromptLine" class="mcq-ans-compact"></div>
+    </div>
+  </section>
+
+  <!-- 4選1 底部固定單手操作盤（選項＋同題重抽＋下一題全在拇指區） -->
+  <div id="mcqStickyDock" class="mcq-sticky-dock hidden">
+    <div class="mcq-dock-inner">
+      <div class="mcq-dock-top">
+        <span class="small" id="mcqProgressHint" style="font-weight:700;color:var(--quiz-accent)">作答第 (1) 格</span>
+        <span class="small" style="color:var(--muted)">點上方空格可切換</span>
+      </div>
+      <div id="mcqFeedback" class="mcq-toast hidden"></div>
+      <div id="mcqOptions" class="mcq-dock-grid"></div>
+      <div class="mcq-dock-actions">
+        <button id="mcqRerollSameBtn" class="secondary" type="button">🎲 同題重抽空格</button>
+        <button id="mcqNextBtn" class="quiz-btn" type="button">下一題 ▶</button>
+      </div>
+    </div>
+  </div>
 
   <section id="manageTab" class="hidden">
     <div class="panel">
@@ -630,8 +844,11 @@ const CLOZE_PATTERNS = [
   /(?<=「)[^」]{2,20}(?=」)/g,
   /第\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
   /\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)/g,
-  /(?:適當性原則|必要性原則|狹義比例原則|無罪推定原則|罪刑法定原則|罪疑唯利被告|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|涵攝|偵知|辨識|掌握|採取措施|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|國家搜救指揮中心|交通部|內政部|海洋委員會海巡署|艦隊分署|金馬澎分署|船舶自動辨識系統|AIS|漁船監控系統|VMS|4CISR)/g
+  /(?:被告人|犯罪嫌疑人|應受送達人|告訴權人|受處罰者|當事人|不法分子|渡犯|衝浪客|船長|檢察官|檢察事務官|司法警察官|司法警察|辯護人|海巡人員|安檢人員|執勤官|執勤員|雷達操作員|指揮官|聯絡官|適當性原則|必要性原則|狹義比例原則|無罪推定原則|罪刑法定原則|罪疑唯利被告|比例原則|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|涵攝|偵知|辨識|掌握|採取措施|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|寄存送達|送達通知書|國家賠償責任|國家搜救指揮中心|中央災害應變中心|交通部|內政部|海洋委員會海巡署|艦隊分署|金馬澎分署|岸巡隊|巡防區|安檢所|海巡隊|空中勤務總隊|船舶自動辨識系統|AIS|漁船監控系統|VMS|4CISR)/g
 ];
+
+// 緊鄰出現的專有名詞／法條／關鍵詞分組（即使中間無標點也拆成多格）
+const ADJACENT_TERM_RE = /(?:被告人|犯罪嫌疑人|應受送達人|告訴權人|受處罰者|不法分子|檢察事務官|司法警察官|司法警察|檢察官|辯護人|海巡人員|安檢人員|執勤官|執勤員|雷達操作員|指揮官|聯絡官|適當性原則|必要性原則|狹義比例原則|無罪推定原則|比例原則|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|寄存送達|送達通知書|國家賠償責任|國家搜救指揮中心|中央災害應變中心|海洋委員會海巡署|艦隊分署|金馬澎分署|岸巡隊|巡防區|安檢所|海巡隊|空中勤務總隊|船舶自動辨識系統|漁船監控系統|禁止水域|限制水域|臺北飛航情報區|海峽中線|自主健康管理|舉發單|高壓水泵|霰彈槍|第\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?|\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)|AIS|VMS|4CISR)/g;
 
 let clozeDensity = 'high';
 let clozeRollSeed = 0;
@@ -643,6 +860,79 @@ function seededRandom(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+function splitLongSpan(start, end, text, prio) {
+  // 1. 先檢查內部是否包含多個緊鄰專有名詞／法條／數字
+  ADJACENT_TERM_RE.lastIndex = 0;
+  const subHits = [];
+  let m;
+  while ((m = ADJACENT_TERM_RE.exec(text)) !== null) {
+    subHits.push({
+      start: start + m.index,
+      end: start + m.index + m[0].length,
+      text: m[0],
+      prio: 2
+    });
+  }
+  if (subHits.length >= 2) {
+    return subHits;
+  }
+  if (subHits.length === 1 && text.length > subHits[0].text.length + 2) {
+    // 把專詞本身獨立一格，前後若有夠長的剩餘詞塊再切開
+    const hit = subHits[0];
+    const parts = [hit];
+    const prefix = text.slice(0, hit.start - start).trim();
+    if (prefix.length >= 2 && !/^[的之與及或和在為是等該此其且並以於對向從到由]+$/.test(prefix)) {
+      const pIdx = text.indexOf(prefix);
+      parts.push({ start: start + pIdx, end: start + pIdx + prefix.length, text: prefix, prio: 1 });
+    }
+    const suffix = text.slice(hit.end - start).trim();
+    if (suffix.length >= 2 && !/^[的之與及或和在為是等該此其且並以於對向從到由]+$/.test(suffix)) {
+      const sRel = text.lastIndexOf(suffix);
+      parts.push({ start: start + sRel, end: start + sRel + suffix.length, text: suffix, prio: 1 });
+    }
+    return parts;
+  }
+
+  // 2. 若是一般長詞塊（>= 8字）且非專屬法規名稱，依動詞／結構字或中點拆成前後兩格
+  if (prio === 1 && Array.from(text).length >= 8) {
+    const chars = Array.from(text);
+    const mid = Math.floor(chars.length / 2);
+    // 尋找靠近中間的動詞／介詞邊界（不拆「被告人」的「被」）
+    let bestSplit = -1;
+    let bestDist = 999;
+    const pivotChars = new Set(['應', '得', '須', '可', '並', '及', '與', '或', '於', '依', '向', '對', '將', '使', '致', '經', '已', '未', '不', '無', '有', '為', '之', '其', '該']);
+    for (let i = 3; i <= chars.length - 3; i++) {
+      if (pivotChars.has(chars[i])) {
+        const dist = Math.abs(i - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestSplit = i;
+        }
+      }
+    }
+    if (bestSplit === -1) bestSplit = mid;
+
+    const leftText = chars.slice(0, bestSplit).join('');
+    // 若右半邊開頭剛好是單個虛詞（如「並」「或」「之」「應」），把那個字留白在兩格中間，形成「前格 + 連接字 + 後格」
+    const bridgeChar = chars[bestSplit];
+    const keepBridgeOutside = new Set(['並', '及', '與', '或', '之', '於', '對', '向', '依', '將', '致', '而']).has(bridgeChar);
+    const rightStartCharIdx = keepBridgeOutside ? bestSplit + 1 : bestSplit;
+    const rightText = chars.slice(rightStartCharIdx).join('');
+
+    const res = [];
+    if (Array.from(leftText).length >= 2) {
+      res.push({ start: start, end: start + leftText.length, text: leftText, prio: 1 });
+    }
+    if (Array.from(rightText).length >= 2) {
+      const rightOffset = chars.slice(0, rightStartCharIdx).join('').length;
+      res.push({ start: start + rightOffset, end: end, text: rightText, prio: 1 });
+    }
+    if (res.length) return res;
+  }
+
+  return [{ start, end, text, prio }];
 }
 
 function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRollSeed) {
@@ -660,7 +950,8 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     }
   });
 
-  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將被由]+/g;
+  // 移除「被」作為切分符號，避免「被告人」被切成「告人」
+  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將由]+/g;
   let lastIdx = 0;
   let sm;
   while ((sm = splitRegex.exec(lineText)) !== null) {
@@ -670,7 +961,7 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
       const s = lastIdx;
       const e = sm.index;
       if (!highSpans.some(([hs, he]) => !(e <= hs || s >= he))) {
-        candidates.push({ start: s, end: e, text: rawTok, prio: 1 });
+        candidates.push(...splitLongSpan(s, e, rawTok, 1));
       }
     }
     lastIdx = sm.index + sm[0].length;
@@ -682,7 +973,7 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
       const s = lastIdx;
       const e = lineText.length;
       if (!highSpans.some(([hs, he]) => !(e <= hs || s >= he))) {
-        candidates.push({ start: s, end: e, text: rawTok, prio: 1 });
+        candidates.push(...splitLongSpan(s, e, rawTok, 1));
       }
     }
   }
@@ -691,7 +982,7 @@ function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRoll
     return escapeHtml(lineText);
   }
 
-  const maxPerLine = density === 'high' ? 6 : (density === 'medium' ? 3 : 2);
+  const maxPerLine = density === 'ultra' ? 12 : (density === 'high' ? 6 : (density === 'medium' ? 3 : 2));
   const lineHash = Array.from(lineText).reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) >>> 0), 7);
   const rand = seededRandom((rollSeed * 2654435761 + lineHash) >>> 0);
 
@@ -823,10 +1114,15 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const target = btn.dataset.tab;
-    ['practiceTab', 'manageTab'].forEach(id => {
+    ['practiceTab', 'gameTab', 'manageTab'].forEach(id => {
       $(id).classList.toggle('hidden', id !== target);
     });
     $('bottomBar').classList.toggle('hidden', target !== 'practiceTab');
+    $('mcqStickyDock').classList.toggle('hidden', target !== 'gameTab');
+    document.body.classList.toggle('in-game-tab', target === 'gameTab');
+    if (target === 'gameTab') {
+      initGameTabOnOpen();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 });
@@ -843,6 +1139,19 @@ function renderSubjects() {
     sel.append(o);
   });
   if ([...sel.options].some(o => o.value === old)) sel.value = old;
+
+  const gSel = $('gameSubjectFilter');
+  if (gSel) {
+    const gOld = gSel.value;
+    gSel.innerHTML = `<option value="all">全部科目（${cards.length}題）</option>`;
+    subjects.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = s;
+      gSel.append(o);
+    });
+    if ([...gSel.options].some(o => o.value === gOld)) gSel.value = gOld;
+  }
 }
 
 function buildQueue(keepCurrentId = null) {
@@ -1342,10 +1651,359 @@ showCard = function() {
   return origShowCard.apply(this, arguments);
 };
 document.querySelectorAll('.tab-btn').forEach(btn => {
-  btn.addEventListener('click', stopSpeech);
+  btn.addEventListener('click', () => {
+    stopSpeech();
+  });
 });
 window.addEventListener('beforeunload', stopSpeech);
 setTtsUiState(false);
+
+// ==================== 4選1 隨機多挖快答引擎 ====================
+let mcqRightCount = 0;
+let mcqTotalCount = 0;
+let mcqStreakCount = 0;
+let mcqCurrentCard = null;
+let mcqSlots = [];      // [{ start, end, text, options, userPick, isCorrect }]
+let mcqActiveSlotIdx = 0;
+
+function getGamePool() {
+  const sub = $('gameSubjectFilter') ? $('gameSubjectFilter').value : 'all';
+  const kind = $('gameKindFilter') ? $('gameKindFilter').value : 'all';
+  const pool = cards.filter(c =>
+    c.a && c.a.trim().length > 2 &&
+    (sub === 'all' || c.subject === sub) &&
+    (kind === 'all' || c.kind === kind)
+  );
+  return pool.length ? pool : cards.filter(c => c.a && c.a.trim().length > 2);
+}
+
+function pickRandomFrom(arr, excludeId = null) {
+  if (!arr.length) return null;
+  if (arr.length === 1) return arr[0];
+  const filtered = excludeId ? arr.filter(x => x.id !== excludeId) : arr;
+  const srcArr = filtered.length ? filtered : arr;
+  return srcArr[Math.floor(Math.random() * srcArr.length)];
+}
+
+function initGameTabOnOpen() {
+  if (!mcqCurrentCard) loadNextMcq();
+}
+
+// 萃取題目答案中所有可作為4選1考點的候選詞（法條、專詞、數字、動詞短語全納入，題庫倍增）
+function extractAllMcqCandidates(ansText) {
+  const candidates = [];
+  const highSpans = [];
+
+  // 1. 高優先：法條、書名號、引號、數字單位、海巡/法律專有名詞
+  CLOZE_PATTERNS.forEach(re => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(ansText)) !== null) {
+      const t = m[0].trim();
+      if (t.length >= 2 && t.length <= 24) {
+        candidates.push({ start: m.index, end: m.index + m[0].length, text: t, prio: 2 });
+        highSpans.push([m.index, m.index + m[0].length]);
+      }
+    }
+  });
+
+  // 2. 一般關鍵詞塊（跟原文挖空一樣切分，讓同一題每次都能抽出不同空格）
+  const splitRegex = /[；;，,。:：）)\]（(《》「」『』〈〉\s、的之與及或和在為是等該此其且並以於對向從到將由\r\n]+/g;
+  let lastIdx = 0;
+  let sm;
+  const pushPlain = (rawStr, s, e) => {
+    const rawTok = rawStr.trim();
+    const isListNo = /^[\s(（]*[一二三四五六七八九十\dA-Za-z]+[）)、.．\s]*$/.test(rawTok);
+    if (rawTok && !isListNo && rawTok.length >= 2 && rawTok.length <= 22 && !/^\d+$/.test(rawTok)) {
+      if (!highSpans.some(([hs, he]) => !(e <= hs || s >= he))) {
+        const subParts = splitLongSpan(s, e, rawTok, 1);
+        subParts.forEach(sp => {
+          if (sp.text.length >= 2 && sp.text.length <= 22) {
+            candidates.push(sp);
+          }
+        });
+      }
+    }
+  };
+
+  while ((sm = splitRegex.exec(ansText)) !== null) {
+    pushPlain(ansText.slice(lastIdx, sm.index), lastIdx, sm.index);
+    lastIdx = sm.index + sm[0].length;
+  }
+  if (lastIdx < ansText.length) {
+    pushPlain(ansText.slice(lastIdx), lastIdx, ansText.length);
+  }
+
+  // 去除完全重疊重複區間
+  const unique = [];
+  candidates.sort((a, b) => (b.prio - a.prio) || (a.start - b.start));
+  for (const c of candidates) {
+    if (!unique.some(u => !(c.end <= u.start || c.start >= u.end))) {
+      unique.push(c);
+    }
+  }
+  return unique;
+}
+
+// 依據正確答案的詞性與字數，動態生成高度逼真的 3 個誘答選項
+function buildOptionsForTarget(correctAns, currentCard) {
+  const isArticle = /第?\d+(?:之\d+)?條/.test(correctAns);
+  const isNumberUnit = /^\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)/.test(correctAns);
+  const targetLen = Array.from(correctAns).length;
+
+  const sameCardTokens = new Set();
+  const sameSubjectTokens = new Set();
+  const allBankTokens = new Set();
+
+  cards.forEach(c => {
+    extractAllMcqCandidates(c.a).forEach(h => {
+      if (h.text === correctAns) return;
+      allBankTokens.add(h.text);
+      if (c.id === currentCard.id) sameCardTokens.add(h.text);
+      if (c.subject && c.subject === currentCard.subject) sameSubjectTokens.add(h.text);
+    });
+  });
+
+  const matchCategory = (t) => {
+    if (isArticle) return /條/.test(t);
+    if (isNumberUnit) return /^\d/.test(t);
+    return !/條/.test(t) && !/^\d/.test(t);
+  };
+
+  // 優先挑選同詞性且字數相近（差距 <= 3字）的詞，避免一眼看出長短破綻
+  const scoreDistractor = (t) => {
+    let sc = 0;
+    if (matchCategory(t)) sc += 10;
+    if (sameSubjectTokens.has(t)) sc += 5;
+    if (sameCardTokens.has(t)) sc += 3;
+    const lenDiff = Math.abs(Array.from(t).length - targetLen);
+    if (lenDiff <= 2) sc += 4;
+    else if (lenDiff <= 4) sc += 2;
+    return sc + Math.random() * 4;
+  };
+
+  let poolArr = [...allBankTokens].filter(matchCategory);
+  if (poolArr.length < 6) poolArr = [...allBankTokens];
+
+  poolArr.sort((a, b) => scoreDistractor(b) - scoreDistractor(a));
+  const pickedDistractors = poolArr.slice(0, 3);
+
+  // 若是法條條號，混入同法規的鄰近條號干擾項（例如第138條 -> 第136條 / 第139條），防止用條號猜題
+  if (isArticle && pickedDistractors.length >= 2) {
+    const artMatch = correctAns.match(/^(.*第)(\d+)(條.*)$/);
+    if (artMatch) {
+      const prefix = artMatch[1];
+      const n = parseInt(artMatch[2], 10);
+      const suffix = artMatch[3];
+      const fakeArts = [n + 1, n + 2, n > 1 ? n - 1 : n + 3, n > 2 ? n - 2 : n + 4]
+        .filter(x => x !== n && x > 0)
+        .map(x => `${prefix}${x}${suffix}`);
+      for (let i = fakeArts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fakeArts[i], fakeArts[j]] = [fakeArts[j], fakeArts[i]];
+      }
+      if (fakeArts[0]) pickedDistractors[0] = fakeArts[0];
+      if (fakeArts[1] && pickedDistractors.length >= 3) pickedDistractors[1] = fakeArts[1];
+    }
+  }
+
+  // 若是數字＋單位，混入 2 個微調數字干擾項（例如 10日 -> 7日 / 14日 / 15日）
+  if (isNumberUnit && pickedDistractors.length >= 2) {
+    const numMatch = correctAns.match(/^(\d+)(.*)$/);
+    if (numMatch) {
+      const n = parseInt(numMatch[1], 10);
+      const unit = numMatch[2];
+      const fakeNums = [n + 1, n + 2, n + 5, n > 2 ? n - 1 : n + 3, n > 3 ? n - 2 : n + 7, n * 2]
+        .filter(x => x !== n && x > 0)
+        .map(x => `${x}${unit}`);
+      for (let i = fakeNums.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fakeNums[i], fakeNums[j]] = [fakeNums[j], fakeNums[i]];
+      }
+      if (fakeNums[0]) pickedDistractors[0] = fakeNums[0];
+      if (fakeNums[1] && pickedDistractors.length >= 3) pickedDistractors[1] = fakeNums[1];
+    }
+  }
+
+  const options = [correctAns, ...pickedDistractors.slice(0, 3)];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  return options;
+}
+
+function setupMcqForCard(card) {
+  if (!card) return;
+  mcqCurrentCard = card;
+  const allCands = extractAllMcqCandidates(card.a);
+  if (!allCands.length) return;
+
+  const rawVal = $('mcqBlankCountSel') ? $('mcqBlankCountSel').value : '5';
+  const desiredBlanks = rawVal === 'all'
+    ? Math.max(3, Math.ceil(allCands.length * 0.7))
+    : (parseInt(rawVal, 10) || 5);
+
+  // 隨機洗牌所有候選詞，確保每次重抽或重遇到同一題都會挖到不同位置！
+  const shuffled = [...allCands];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const chosen = shuffled.slice(0, Math.min(desiredBlanks, shuffled.length));
+  chosen.sort((a, b) => a.start - b.start);
+
+  mcqSlots = chosen.map(item => ({
+    start: item.start,
+    end: item.end,
+    text: item.text,
+    options: buildOptionsForTarget(item.text, card),
+    userPick: null,
+    isCorrect: null
+  }));
+  mcqActiveSlotIdx = 0;
+
+  $('mcqSubTag').textContent = `${card.kind}${card.subject ? '｜' + card.subject : ''}`;
+  $('mcqQ').textContent = card.q;
+  $('mcqFeedback').classList.add('hidden');
+  renderMcqState();
+}
+
+function renderMcqState() {
+  if (!mcqCurrentCard || !mcqSlots.length) return;
+
+  const solvedCount = mcqSlots.filter(s => s.userPick !== null).length;
+  $('mcqProgressHint').textContent = `目前作答：第 (${mcqActiveSlotIdx + 1}) 格｜進度 ${solvedCount} / ${mcqSlots.length} 格`;
+
+  // 組合帶有多個可點擊空格的答案全文
+  let htmlOut = '';
+  let cursor = 0;
+  mcqSlots.forEach((slot, sIdx) => {
+    htmlOut += escapeHtml(mcqCurrentCard.a.slice(cursor, slot.start)).replace(/\r?\n/g, '<br>');
+    let cls = 'mcq-slot-pill';
+    let label = `(${sIdx + 1}) ＿＿`;
+    if (slot.userPick !== null) {
+      if (slot.isCorrect) {
+        cls += ' done-ok';
+        label = `(${sIdx + 1}) ${escapeHtml(slot.text)}`;
+      } else {
+        cls += ' done-err';
+        label = `(${sIdx + 1}) ${escapeHtml(slot.text)}`;
+      }
+    } else if (sIdx === mcqActiveSlotIdx) {
+      cls += ' active';
+      label = `(${sIdx + 1}) 作答中…`;
+    }
+    htmlOut += `<span class="${cls}" data-slot="${sIdx}">${label}</span>`;
+    cursor = slot.end;
+  });
+  htmlOut += escapeHtml(mcqCurrentCard.a.slice(cursor)).replace(/\r?\n/g, '<br>');
+  $('mcqPromptLine').innerHTML = htmlOut;
+
+  $('mcqPromptLine').querySelectorAll('.mcq-slot-pill').forEach(pill => {
+    pill.onclick = () => {
+      mcqActiveSlotIdx = parseInt(pill.dataset.slot, 10);
+      renderMcqState();
+    };
+  });
+  const activePillEl = $('mcqPromptLine').querySelector('.mcq-slot-pill.active');
+  if (activePillEl) {
+    activePillEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // 渲染目前作用中空格的 4 個選項
+  const activeSlot = mcqSlots[mcqActiveSlotIdx];
+  const optBox = $('mcqOptions');
+  optBox.innerHTML = '';
+
+  const labels = ['A', 'B', 'C', 'D'];
+  activeSlot.options.forEach((opt, oIdx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mcq-opt-btn';
+    b.textContent = `${labels[oIdx]}. ${opt}`;
+
+    if (activeSlot.userPick !== null) {
+      if (opt === activeSlot.text) b.classList.add('correct');
+      else if (opt === activeSlot.userPick && !activeSlot.isCorrect) b.classList.add('wrong');
+    }
+
+    b.onclick = () => {
+      if (activeSlot.userPick !== null) return;
+      activeSlot.userPick = opt;
+      activeSlot.isCorrect = (opt === activeSlot.text);
+
+      mcqTotalCount++;
+      const fb = $('mcqFeedback');
+      fb.classList.remove('ok', 'err');
+      if (activeSlot.isCorrect) {
+        mcqRightCount++;
+        mcqStreakCount++;
+        fb.classList.add('ok');
+        fb.innerHTML = `✅ 第 (${mcqActiveSlotIdx + 1}) 格答對：「${escapeHtml(activeSlot.text)}」`;
+      } else {
+        mcqStreakCount = 0;
+        fb.classList.add('err');
+        fb.innerHTML = `❌ 第 (${mcqActiveSlotIdx + 1}) 格答錯！正解：「${escapeHtml(activeSlot.text)}」`;
+      }
+      $('mcqScorePill').textContent = `答對：${mcqRightCount} / ${mcqTotalCount} 格（連對 ${mcqStreakCount}）`;
+      fb.classList.remove('hidden');
+
+      // 自動跳到下一個尚未作答的空格
+      const nextUnanswered = mcqSlots.findIndex(s => s.userPick === null);
+      if (nextUnanswered !== -1) {
+        mcqActiveSlotIdx = nextUnanswered;
+      } else {
+        const allOk = mcqSlots.every(s => s.isCorrect);
+        fb.innerHTML += allOk
+          ? ` ｜ 🎉 本題全通關！`
+          : ` ｜ 本題已完成，可重抽或下一題`;
+      }
+      renderMcqState();
+    };
+    optBox.append(b);
+  });
+}
+
+function loadNextMcq() {
+  const pool = getGamePool().filter(c => extractAllMcqCandidates(c.a).length > 0);
+  const card = pickRandomFrom(pool, mcqCurrentCard ? mcqCurrentCard.id : null);
+  setupMcqForCard(card);
+}
+
+$('mcqNextBtn').onclick = () => {
+  loadNextMcq();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('mcqRerollSameBtn').onclick = () => {
+  if (mcqCurrentCard) {
+    setupMcqForCard(mcqCurrentCard);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+if ($('toggleMcqFilterBtn')) {
+  $('toggleMcqFilterBtn').onclick = () => {
+    const drawer = $('mcqFilterDrawer');
+    const isHidden = drawer.classList.toggle('hidden');
+    const valText = $('mcqBlankCountSel').value === 'all' ? '全段70%' : $('mcqBlankCountSel').value + '格';
+    $('toggleMcqFilterBtn').textContent = `⚙️ 範圍／挖空數（${valText}）${isHidden ? '▾' : '▴'}`;
+  };
+}
+if ($('mcqBlankCountSel')) {
+  $('mcqBlankCountSel').onchange = () => {
+    const valText = $('mcqBlankCountSel').value === 'all' ? '全段70%' : $('mcqBlankCountSel').value + '格';
+    if ($('toggleMcqFilterBtn')) {
+      $('toggleMcqFilterBtn').textContent = `⚙️ 範圍／挖空數（${valText}）▴`;
+    }
+    if (mcqCurrentCard) setupMcqForCard(mcqCurrentCard);
+  };
+}
+['gameSubjectFilter', 'gameKindFilter'].forEach(id => {
+  if ($(id)) {
+    $(id).addEventListener('change', loadNextMcq);
+  }
+});
 </script>
 </body>
 </html>
