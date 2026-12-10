@@ -698,6 +698,7 @@ body.in-game-tab{
             </div>
             <div class="row">
               <select id="clozeDensitySel" class="sm" style="width:auto;min-height:34px;padding:3px 8px;font-size:12px" title="挖空密集度">
+                <option value="punct_only">空格：全文字挖空（僅留標點）</option>
                 <option value="ultra">空格：全背地獄（極密）</option>
                 <option value="high" selected>空格：密集多處</option>
                 <option value="medium">空格：適中</option>
@@ -761,6 +762,7 @@ body.in-game-tab{
             <option value="8">每題挖 8 格（重度全背）</option>
             <option value="12">每題挖 12 格（申論地獄）</option>
             <option value="all">全段高密度（70% 詞塊全挖）</option>
+            <option value="punct_only">全文字挖空（僅留標點符號）</option>
           </select>
         </div>
       </div>
@@ -1042,7 +1044,105 @@ function splitLongSpan(start, end, text, prio) {
   return [{ start, end, text, prio }];
 }
 
+
+// 僅保留標點符號與空白，將所有文字（含條號、數字、專詞、連接字）全數切為空格
+function extractPunctuationOnlySpans(text) {
+  const spans = [];
+  // 標點符號與空白集合（中英文常見標點、括號、引號、頓號、分號、冒號、句號、逗號、破折號、斜線等）
+  const punctRe = /[\s；;，,。．.：:）)\]（(《》「」『』〈〉【】〔〕、！？!?—–\-\/／~～…]+/g;
+  let lastIdx = 0;
+  let m;
+  const pushSegment = (s, e) => {
+    const raw = text.slice(s, e);
+    if (!raw) return;
+    // 先試著用專有名詞／法條／數字切開緊鄰的專詞，讓每一格不會過長
+    ADJACENT_TERM_RE.lastIndex = 0;
+    const hits = [];
+    let hm;
+    while ((hm = ADJACENT_TERM_RE.exec(raw)) !== null) {
+      hits.push({
+        start: s + hm.index,
+        end: s + hm.index + hm[0].length,
+        text: hm[0],
+        prio: 2
+      });
+    }
+    if (hits.length > 0) {
+      let cur = s;
+      for (const h of hits) {
+        if (h.start > cur) {
+          spans.push(...splitChunkEvenly(cur, h.start, text.slice(cur, h.start), 1));
+        }
+        spans.push(h);
+        cur = h.end;
+      }
+      if (cur < e) {
+        spans.push(...splitChunkEvenly(cur, e, text.slice(cur, e), 1));
+      }
+    } else {
+      spans.push(...splitChunkEvenly(s, e, raw, 1));
+    }
+  };
+
+  while ((m = punctRe.exec(text)) !== null) {
+    if (m.index > lastIdx) {
+      pushSegment(lastIdx, m.index);
+    }
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < text.length) {
+    pushSegment(lastIdx, text.length);
+  }
+  return spans;
+}
+
+function splitChunkEvenly(start, end, chunkText, prio) {
+  const chars = Array.from(chunkText);
+  if (chars.length <= 7) {
+    return [{ start, end, text: chunkText, prio }];
+  }
+  const res = [];
+  let charOffset = 0;
+  let strOffset = 0;
+  while (charOffset < chars.length) {
+    const remain = chars.length - charOffset;
+    const take = remain <= 7 ? remain : (remain <= 10 ? Math.ceil(remain / 2) : 5);
+    const piece = chars.slice(charOffset, charOffset + take).join('');
+    res.push({
+      start: start + strOffset,
+      end: start + strOffset + piece.length,
+      text: piece,
+      prio
+    });
+    strOffset += piece.length;
+    charOffset += take;
+  }
+  return res;
+}
+
 function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRollSeed) {
+  if (density === 'punct_only') {
+    const picked = extractPunctuationOnlySpans(lineText);
+    if (!picked.length) return escapeHtml(lineText);
+    let out = '';
+    let cursor = 0;
+    for (const b of picked) {
+      out += escapeHtml(lineText.slice(cursor, b.start));
+      const safeWord = escapeHtml(b.text);
+      if (clozeInteractionMode === 'type') {
+        const pureText = b.text.replace(/[「」『』《》〈〉（）()、，,。．.；;：:\s]/g, '');
+        const charCount = Array.from(pureText).length || Array.from(b.text).length;
+        const widthEm = Math.max(3.6, charCount * 1.15 + 1.4);
+        out += `<span class="cloze-input-wrap"><input type="text" class="cloze-input" data-ans="${escapeAttr(b.text)}" style="width:${widthEm.toFixed(1)}em" placeholder="${charCount}字" autocomplete="off" spellcheck="false"><button type="button" class="cloze-peek-btn" title="看這格答案" onclick="revealSingleInput(this)">？</button></span>`;
+      } else {
+        out += `<span class="cloze-blank" role="button" tabindex="0" onclick="this.classList.toggle('revealed')">${safeWord}</span>`;
+      }
+      cursor = b.end;
+    }
+    out += escapeHtml(lineText.slice(cursor));
+    return out;
+  }
+
   const candidates = [];
   const highSpans = [];
 
@@ -2103,16 +2203,25 @@ function buildOptionsForTarget(correctAns, currentCard) {
 function setupMcqForCard(card) {
   if (!card) return;
   mcqCurrentCard = card;
-  const allCands = extractAllMcqCandidates(card.a);
+  const rawVal = $('mcqBlankCountSel') ? $('mcqBlankCountSel').value : '5';
+  const isPunctOnly = (rawVal === 'punct_only');
+
+  const allCands = isPunctOnly
+    ? extractPunctuationOnlySpans(card.a)
+    : extractAllMcqCandidates(card.a);
   if (!allCands.length) return;
 
-  const rawVal = $('mcqBlankCountSel') ? $('mcqBlankCountSel').value : '5';
-  const desiredBlanks = rawVal === 'all'
-    ? Math.max(3, Math.ceil(allCands.length * 0.7))
-    : (parseInt(rawVal, 10) || 5);
+  let chosen;
+  if (isPunctOnly) {
+    chosen = [...allCands];
+  } else {
+    const desiredBlanks = rawVal === 'all'
+      ? Math.max(3, Math.ceil(allCands.length * 0.7))
+      : (parseInt(rawVal, 10) || 5);
 
-  const shuffled = fisherYatesShuffle(allCands);
-  const chosen = shuffled.slice(0, Math.min(desiredBlanks, shuffled.length));
+    const shuffled = fisherYatesShuffle(allCands);
+    chosen = shuffled.slice(0, Math.min(desiredBlanks, shuffled.length));
+  }
   chosen.sort((a, b) => a.start - b.start);
 
   mcqSlots = chosen.map(item => ({
@@ -2304,13 +2413,15 @@ if ($('toggleMcqFilterBtn')) {
   $('toggleMcqFilterBtn').onclick = () => {
     const drawer = $('mcqFilterDrawer');
     const isHidden = drawer.classList.toggle('hidden');
-    const valText = $('mcqBlankCountSel').value === 'all' ? '全段70%' : $('mcqBlankCountSel').value + '格';
+    const v = $('mcqBlankCountSel').value;
+    const valText = v === 'punct_only' ? '僅留標點' : (v === 'all' ? '全段70%' : v + '格');
     $('toggleMcqFilterBtn').textContent = `⚙️ 範圍／挖空數（${valText}）${isHidden ? '▾' : '▴'}`;
   };
 }
 if ($('mcqBlankCountSel')) {
   $('mcqBlankCountSel').onchange = () => {
-    const valText = $('mcqBlankCountSel').value === 'all' ? '全段70%' : $('mcqBlankCountSel').value + '格';
+    const v = $('mcqBlankCountSel').value;
+    const valText = v === 'punct_only' ? '僅留標點' : (v === 'all' ? '全段70%' : v + '格');
     if ($('toggleMcqFilterBtn')) {
       $('toggleMcqFilterBtn').textContent = `⚙️ 範圍／挖空數（${valText}）▴`;
     }
