@@ -947,17 +947,140 @@ function escapeAttr(str) {
   return escapeHtml(str).replace(/"/g, '&quot;');
 }
 
+// 1. 高優先級專有名詞／法規／法條／數字量詞（整組鎖定為一格，絕不拆半）
+const TERM_DICT_SOURCE = [
+  // 完整法規＋條號
+  '(?:民事訴訟法|刑事訴訟法|行政程序法|行政罰法|行政執行法|國家賠償法|國家安全法|國家情報工作法|國家安全會議組織法|植物防疫檢疫法|災害防救法|中央法規標準法|中央行政機關組織基準法|臺灣地區與大陸地區人民關係條例|海洋委員會海巡署各地區分署組織準則|行政院國家搜救指揮中心作業手冊|海洋委員會海巡署應變中心作業要點)第?[\\d一二三四五六七八九十百]+(?:之[\\d一二三四五六七八九十]+)?條(?:第[\\d一二三四五六七八九十]+項)?(?:第[\\d一二三四五六七八九十]+款)?',
+  // 獨立條項款與數值單位
+  '第[\\d一二三四五六七八九十百]+(?:之[\\d一二三四五六七八九十]+)?條(?:第[\\d一二三四五六七八九十]+項)?(?:第[\\d一二三四五六七八九十]+款)?',
+  '(?:[\\d]+(?:\\.[\\d]+)?|[一二三四五六七八九十百千萬億]+)\\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)(?:以上|以下|以內|以外)?',
+  // 法律與勤務核心專詞（依字數長到短排列，避免短詞搶先截斷長詞）
+  '海洋委員會海巡署各地區分署組織準則',
+  '行政院國家搜救指揮中心作業手冊',
+  '海洋委員會海巡署應變中心作業要點',
+  '臺灣地區與大陸地區人民關係條例',
+  '國防部參謀本部資通電軍指揮部',
+  '人員檢疫及動植物檢疫',
+  '國家安全會議組織法',
+  '中央行政機關組織基準法',
+  '海巡編裝發展方案',
+  '船舶自動辨識系統',
+  '國家搜救指揮中心',
+  '中央災害應變中心',
+  '海洋委員會海巡署',
+  '絕對告訴乃論之罪',
+  '相對告訴乃論之罪',
+  '非告訴乃論之罪',
+  '植物防疫檢疫法',
+  '國家情報工作法',
+  '國防部軍事情報局',
+  '國防部電訊發展室',
+  '國防部軍事安全總隊',
+  '國防部政治作戰局',
+  '國防部憲兵指揮部',
+  '臺北飛航情報區',
+  '空中勤務總隊',
+  '漁船監控系統',
+  '中央法規標準法',
+  '自主健康管理',
+  '無罪推定原則',
+  '罪刑法定原則',
+  '罪疑唯利被告',
+  '狹義比例原則',
+  '國家賠償責任',
+  '告訴乃論之罪',
+  '地方自治團體',
+  '司法警察官',
+  '檢察事務官',
+  '應受送達人',
+  '犯罪嫌疑人',
+  '適當性原則',
+  '必要性原則',
+  '海岸巡防機關',
+  '勤務指揮中心',
+  '機動海巡隊',
+  '送達通知書',
+  '內政部警政署',
+  '內政部移民署',
+  '法務部調查局',
+  '民事訴訟法',
+  '刑事訴訟法',
+  '行政程序法',
+  '行政執行法',
+  '國家賠償法',
+  '國家安全法',
+  '災害防救法',
+  '司法警察',
+  '比例原則',
+  '法規命令',
+  '行政規則',
+  '行政處分',
+  '行政主體',
+  '三線四區',
+  '三道監偵幕',
+  '預置兵力',
+  '直接強制',
+  '高權性質',
+  '海關檢查',
+  '證照查驗',
+  '安全檢查',
+  '寄存送達',
+  '艦隊分署',
+  '金馬澎分署',
+  '禁止水域',
+  '限制水域',
+  '海峽中線',
+  '行政罰法',
+  '相當因果關係',
+  '被告人',
+  '告訴權人',
+  '受處罰者',
+  '不法分子',
+  '檢察官',
+  '辯護人',
+  '海巡人員',
+  '安檢人員',
+  '執勤官',
+  '執勤員',
+  '雷達操作員',
+  '雷達作業組',
+  '指揮官',
+  '聯絡官',
+  '當事人',
+  '衝浪客',
+  '現行犯',
+  '交通部',
+  '內政部',
+  '岸巡隊',
+  '巡防區',
+  '安檢所',
+  '海巡隊',
+  '舉發單',
+  '高壓水泵',
+  '霰彈槍',
+  '拘束點',
+  '緝捕點',
+  '攔截點',
+  '管制哨',
+  '掃蕩區',
+  '4CISR',
+  'AIS',
+  'VMS',
+  '涵攝',
+  '偵知',
+  '辨識',
+  '掌握',
+  '船長',
+  '渡犯'
+].join('|');
+
 const CLOZE_PATTERNS = [
-  /(?:民事訴訟法|刑事訴訟法|行政程序法|行政罰法|行政執行法|國家賠償法|國家安全法|國家情報工作法|國家安全會議組織法|植物防疫檢疫法|災害防救法|中央法規標準法|中央行政機關組織基準法|臺灣地區與大陸地區人民關係條例|海洋委員會海巡署各地區分署組織準則|行政院國家搜救指揮中心作業手冊|海洋委員會海巡署應變中心作業要點)第?\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
-  /(?<=《)[^》]{2,24}(?=》)/g,
-  /(?<=「)[^」]{2,20}(?=」)/g,
-  /第\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?/g,
-  /\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)/g,
-  /(?:被告人|犯罪嫌疑人|應受送達人|告訴權人|受處罰者|當事人|不法分子|渡犯|衝浪客|船長|檢察官|檢察事務官|司法警察官|司法警察|辯護人|海巡人員|安檢人員|執勤官|執勤員|雷達操作員|指揮官|聯絡官|適當性原則|必要性原則|狹義比例原則|無罪推定原則|罪刑法定原則|罪疑唯利被告|比例原則|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|涵攝|偵知|辨識|掌握|採取措施|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|寄存送達|送達通知書|國家賠償責任|國家搜救指揮中心|中央災害應變中心|交通部|內政部|海洋委員會海巡署|艦隊分署|金馬澎分署|岸巡隊|巡防區|安檢所|海巡隊|空中勤務總隊|船舶自動辨識系統|AIS|漁船監控系統|VMS|4CISR)/g
+  new RegExp(TERM_DICT_SOURCE, 'g'),
+  /(?<=《)[^》]{2,26}(?=》)/g,
+  /(?<=「)[^」]{2,22}(?=」)/g
 ];
 
-// 緊鄰出現的專有名詞／法條／關鍵詞分組（即使中間無標點也拆成多格）
-const ADJACENT_TERM_RE = /(?:被告人|犯罪嫌疑人|應受送達人|告訴權人|受處罰者|不法分子|檢察事務官|司法警察官|司法警察|檢察官|辯護人|海巡人員|安檢人員|執勤官|執勤員|雷達操作員|指揮官|聯絡官|適當性原則|必要性原則|狹義比例原則|無罪推定原則|比例原則|法規命令|行政規則|行政處分|三線四區|三道監偵幕|拘束點|緝捕點|攔截點|管制哨|掃蕩區|預置兵力|直接強制|高權性質|海關檢查|證照查驗|人員檢疫及動植物檢疫|安全檢查|告訴乃論之罪|絕對告訴乃論之罪|相對告訴乃論之罪|非告訴乃論之罪|現行犯|寄存送達|送達通知書|國家賠償責任|國家搜救指揮中心|中央災害應變中心|海洋委員會海巡署|艦隊分署|金馬澎分署|岸巡隊|巡防區|安檢所|海巡隊|空中勤務總隊|船舶自動辨識系統|漁船監控系統|禁止水域|限制水域|臺北飛航情報區|海峽中線|自主健康管理|舉發單|高壓水泵|霰彈槍|第\d+(?:之\d+)?條(?:第\d+項)?(?:第\d+款)?|\d+(?:\.\d+)?\s*(?:日|天|小時|分鐘|浬|人|年|月|萬元|億元|%|度)|AIS|VMS|4CISR)/g;
+const ADJACENT_TERM_RE = new RegExp(TERM_DICT_SOURCE, 'g');
 
 let clozeDensity = 'high';
 let clozeRollSeed = 0;
@@ -971,8 +1094,16 @@ function seededRandom(seed) {
   };
 }
 
+// 連接虛詞集合：作為自然斷句點並留白於空格之外，提升背誦語感
+const BRIDGE_CHARS = new Set([
+  '並', '及', '與', '或', '之', '於', '對', '向', '依', '將', '致', '而', '以', '為', '其', '該', '此', '等', '的', '在', '是'
+]);
+const CLAUSE_PIVOTS = new Set([
+  '應', '得', '須', '可', '並', '及', '與', '或', '於', '依', '向', '對', '將', '使', '致', '經', '已', '未', '不', '無', '有', '為', '之', '其', '該', '而', '以'
+]);
+
 function splitLongSpan(start, end, text, prio) {
-  // 1. 先檢查內部是否包含多個緊鄰專有名詞／法條／數字
+  // 1. 優先抽離內部包含的專有名詞／法條／數字
   ADJACENT_TERM_RE.lastIndex = 0;
   const subHits = [];
   let m;
@@ -988,64 +1119,92 @@ function splitLongSpan(start, end, text, prio) {
     return subHits;
   }
   if (subHits.length === 1 && text.length > subHits[0].text.length + 2) {
-    // 把專詞本身獨立一格，前後若有夠長的剩餘詞塊再切開
     const hit = subHits[0];
     const parts = [hit];
     const prefix = text.slice(0, hit.start - start).trim();
     if (prefix.length >= 2 && !/^[的之與及或和在為是等該此其且並以於對向從到由]+$/.test(prefix)) {
       const pIdx = text.indexOf(prefix);
-      parts.push({ start: start + pIdx, end: start + pIdx + prefix.length, text: prefix, prio: 1 });
+      parts.push(...splitChunkEvenly(start + pIdx, start + pIdx + prefix.length, prefix, 1));
     }
     const suffix = text.slice(hit.end - start).trim();
     if (suffix.length >= 2 && !/^[的之與及或和在為是等該此其且並以於對向從到由]+$/.test(suffix)) {
       const sRel = text.lastIndexOf(suffix);
-      parts.push({ start: start + sRel, end: start + sRel + suffix.length, text: suffix, prio: 1 });
+      parts.push(...splitChunkEvenly(start + sRel, start + sRel + suffix.length, suffix, 1));
     }
     return parts;
   }
 
-  // 2. 若是一般長詞塊（>= 8字）且非專屬法規名稱，依動詞／結構字或中點拆成前後兩格
-  if (prio === 1 && Array.from(text).length >= 8) {
-    const chars = Array.from(text);
-    const mid = Math.floor(chars.length / 2);
-    // 尋找靠近中間的動詞／介詞邊界（不拆「被告人」的「被」）
-    let bestSplit = -1;
-    let bestDist = 999;
-    const pivotChars = new Set(['應', '得', '須', '可', '並', '及', '與', '或', '於', '依', '向', '對', '將', '使', '致', '經', '已', '未', '不', '無', '有', '為', '之', '其', '該']);
-    for (let i = 3; i <= chars.length - 3; i++) {
-      if (pivotChars.has(chars[i])) {
-        const dist = Math.abs(i - mid);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestSplit = i;
-        }
-      }
-    }
-    if (bestSplit === -1) bestSplit = mid;
-
-    const leftText = chars.slice(0, bestSplit).join('');
-    // 若右半邊開頭剛好是單個虛詞（如「並」「或」「之」「應」），把那個字留白在兩格中間，形成「前格 + 連接字 + 後格」
-    const bridgeChar = chars[bestSplit];
-    const keepBridgeOutside = new Set(['並', '及', '與', '或', '之', '於', '對', '向', '依', '將', '致', '而']).has(bridgeChar);
-    const rightStartCharIdx = keepBridgeOutside ? bestSplit + 1 : bestSplit;
-    const rightText = chars.slice(rightStartCharIdx).join('');
-
-    const res = [];
-    if (Array.from(leftText).length >= 2) {
-      res.push({ start: start, end: start + leftText.length, text: leftText, prio: 1 });
-    }
-    if (Array.from(rightText).length >= 2) {
-      const rightOffset = chars.slice(0, rightStartCharIdx).join('').length;
-      res.push({ start: start + rightOffset, end: end, text: rightText, prio: 1 });
-    }
-    if (res.length) return res;
+  // 2. 一般長詞塊（>= 7字）依語意動詞／介詞邊界切分
+  if (prio === 1 && Array.from(text).length >= 7) {
+    return splitChunkEvenly(start, end, text, 1);
   }
 
   return [{ start, end, text, prio }];
 }
 
+// 智慧均分長詞塊：優先在語意轉折字處斷開，避免把雙字詞切成孤立單字
+function splitChunkEvenly(start, end, chunkText, prio) {
+  const chars = Array.from(chunkText);
+  if (chars.length <= 6) {
+    return [{ start, end, text: chunkText, prio }];
+  }
 
-// 僅保留標點符號與空白，並排除「行首編號」（如 1、 / 2. / (1) / （一） / 一、 / A、），將其餘文字全數切為空格
+  const res = [];
+  let charOffset = 0;
+  let strOffset = 0;
+
+  while (charOffset < chars.length) {
+    const remain = chars.length - charOffset;
+    if (remain <= 6) {
+      const piece = chars.slice(charOffset).join('');
+      if (Array.from(piece).length >= 2 || res.length === 0) {
+        res.push({ start: start + strOffset, end: end, text: piece, prio });
+      }
+      break;
+    }
+
+    // 在第 3 ~ 6 字之間尋找最佳語意斷點（避免留下 1 個字的尾巴）
+    const ideal = remain <= 9 ? Math.ceil(remain / 2) : 5;
+    let bestSplit = -1;
+    let bestScore = 999;
+
+    for (let step = 2; step <= Math.min(6, remain - 2); step++) {
+      const ch = chars[charOffset + step];
+      if (CLAUSE_PIVOTS.has(ch)) {
+        const dist = Math.abs(step - ideal);
+        if (dist < bestScore) {
+          bestScore = dist;
+          bestSplit = step;
+        }
+      }
+    }
+
+    if (bestSplit === -1) {
+      bestSplit = Math.min(ideal, remain - 2);
+    }
+
+    const leftPiece = chars.slice(charOffset, charOffset + bestSplit).join('');
+    const leftStrLen = leftPiece.length;
+    res.push({
+      start: start + strOffset,
+      end: start + strOffset + leftStrLen,
+      text: leftPiece,
+      prio
+    });
+
+    const pivotChar = chars[charOffset + bestSplit];
+    const skipPivot = BRIDGE_CHARS.has(pivotChar) && (remain - bestSplit - 1) >= 2;
+    const advance = skipPivot ? bestSplit + 1 : bestSplit;
+    const advStrLen = chars.slice(charOffset, charOffset + advance).join('').length;
+
+    strOffset += advStrLen;
+    charOffset += advance;
+  }
+
+  return res;
+}
+
+// 僅保留標點符號與行首編號（如 1、 / 2. / (1) / （一） / 一、 / A、），其餘文字依語意切塊挖空
 function extractPunctuationOnlySpans(text) {
   const spans = [];
   const punctRe = /[\s；;，,。．.：:）)\]（(《》「」『』〈〉【】〔〕、！？!?—–\-\/／~～…]+/g;
@@ -1057,7 +1216,7 @@ function extractPunctuationOnlySpans(text) {
     const lineStr = text.slice(lStart, lEnd);
     if (!lineStr) return;
 
-    // 匹配行首編號：例如 "1、"、"12."、"(1)"、"（2）"、"一、"、"（一）"、"A、"、"B."
+    // 排除行首各類條列編號
     const prefixMatch = lineStr.match(/^[\s]*(?:[（(][一二三四五六七八九十\dA-Za-z]+[）)]|[一二三四五六七八九十\dA-Za-z]+[、.．])[\s]*/);
     const contentStart = lStart + (prefixMatch ? prefixMatch[0].length : 0);
     if (contentStart >= lEnd) return;
@@ -1116,30 +1275,6 @@ function extractPunctuationOnlySpans(text) {
   }
 
   return spans;
-}
-
-function splitChunkEvenly(start, end, chunkText, prio) {
-  const chars = Array.from(chunkText);
-  if (chars.length <= 7) {
-    return [{ start, end, text: chunkText, prio }];
-  }
-  const res = [];
-  let charOffset = 0;
-  let strOffset = 0;
-  while (charOffset < chars.length) {
-    const remain = chars.length - charOffset;
-    const take = remain <= 7 ? remain : (remain <= 10 ? Math.ceil(remain / 2) : 5);
-    const piece = chars.slice(charOffset, charOffset + take).join('');
-    res.push({
-      start: start + strOffset,
-      end: start + strOffset + piece.length,
-      text: piece,
-      prio
-    });
-    strOffset += piece.length;
-    charOffset += take;
-  }
-  return res;
 }
 
 function applyClozeToLine(lineText, density = clozeDensity, rollSeed = clozeRollSeed) {
