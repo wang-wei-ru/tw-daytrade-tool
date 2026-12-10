@@ -1045,54 +1045,76 @@ function splitLongSpan(start, end, text, prio) {
 }
 
 
-// 僅保留標點符號與空白，將所有文字（含條號、數字、專詞、連接字）全數切為空格
+// 僅保留標點符號與空白，並排除「行首編號」（如 1、 / 2. / (1) / （一） / 一、 / A、），將其餘文字全數切為空格
 function extractPunctuationOnlySpans(text) {
   const spans = [];
-  // 標點符號與空白集合（中英文常見標點、括號、引號、頓號、分號、冒號、句號、逗號、破折號、斜線等）
   const punctRe = /[\s；;，,。．.：:）)\]（(《》「」『』〈〉【】〔〕、！？!?—–\-\/／~～…]+/g;
-  let lastIdx = 0;
-  let m;
-  const pushSegment = (s, e) => {
-    const raw = text.slice(s, e);
-    if (!raw) return;
-    // 先試著用專有名詞／法條／數字切開緊鄰的專詞，讓每一格不會過長
-    ADJACENT_TERM_RE.lastIndex = 0;
-    const hits = [];
-    let hm;
-    while ((hm = ADJACENT_TERM_RE.exec(raw)) !== null) {
-      hits.push({
-        start: s + hm.index,
-        end: s + hm.index + hm[0].length,
-        text: hm[0],
-        prio: 2
-      });
-    }
-    if (hits.length > 0) {
-      let cur = s;
-      for (const h of hits) {
-        if (h.start > cur) {
-          spans.push(...splitChunkEvenly(cur, h.start, text.slice(cur, h.start), 1));
+  const lineBreakRe = /\r?\n/g;
+  let lineStart = 0;
+  let lm;
+
+  const processSingleLine = (lStart, lEnd) => {
+    const lineStr = text.slice(lStart, lEnd);
+    if (!lineStr) return;
+
+    // 匹配行首編號：例如 "1、"、"12."、"(1)"、"（2）"、"一、"、"（一）"、"A、"、"B."
+    const prefixMatch = lineStr.match(/^[\s]*(?:[（(][一二三四五六七八九十\dA-Za-z]+[）)]|[一二三四五六七八九十\dA-Za-z]+[、.．])[\s]*/);
+    const contentStart = lStart + (prefixMatch ? prefixMatch[0].length : 0);
+    if (contentStart >= lEnd) return;
+
+    const pushSegment = (s, e) => {
+      const raw = text.slice(s, e);
+      if (!raw) return;
+      ADJACENT_TERM_RE.lastIndex = 0;
+      const hits = [];
+      let hm;
+      while ((hm = ADJACENT_TERM_RE.exec(raw)) !== null) {
+        hits.push({
+          start: s + hm.index,
+          end: s + hm.index + hm[0].length,
+          text: hm[0],
+          prio: 2
+        });
+      }
+      if (hits.length > 0) {
+        let cur = s;
+        for (const h of hits) {
+          if (h.start > cur) {
+            spans.push(...splitChunkEvenly(cur, h.start, text.slice(cur, h.start), 1));
+          }
+          spans.push(h);
+          cur = h.end;
         }
-        spans.push(h);
-        cur = h.end;
+        if (cur < e) {
+          spans.push(...splitChunkEvenly(cur, e, text.slice(cur, e), 1));
+        }
+      } else {
+        spans.push(...splitChunkEvenly(s, e, raw, 1));
       }
-      if (cur < e) {
-        spans.push(...splitChunkEvenly(cur, e, text.slice(cur, e), 1));
+    };
+
+    let lastIdx = contentStart;
+    punctRe.lastIndex = contentStart;
+    let m;
+    while ((m = punctRe.exec(text)) !== null && m.index < lEnd) {
+      if (m.index > lastIdx) {
+        pushSegment(lastIdx, m.index);
       }
-    } else {
-      spans.push(...splitChunkEvenly(s, e, raw, 1));
+      lastIdx = Math.min(lEnd, m.index + m[0].length);
+    }
+    if (lastIdx < lEnd) {
+      pushSegment(lastIdx, lEnd);
     }
   };
 
-  while ((m = punctRe.exec(text)) !== null) {
-    if (m.index > lastIdx) {
-      pushSegment(lastIdx, m.index);
-    }
-    lastIdx = m.index + m[0].length;
+  while ((lm = lineBreakRe.exec(text)) !== null) {
+    processSingleLine(lineStart, lm.index);
+    lineStart = lm.index + lm[0].length;
   }
-  if (lastIdx < text.length) {
-    pushSegment(lastIdx, text.length);
+  if (lineStart < text.length) {
+    processSingleLine(lineStart, text.length);
   }
+
   return spans;
 }
 
