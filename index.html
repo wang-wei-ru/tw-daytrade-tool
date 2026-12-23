@@ -520,11 +520,12 @@
   <!-- ==================== 題庫與核心程式 ==================== -->
   <script>
     // =========================================================================
-    // 共用工具函式
+    // 共用常數與工具函式
     // =========================================================================
-    const $ = id => document.getElementById(id);
+    const $ = (id) => document.getElementById(id);
     const LETTERS = ['A', 'B', 'C', 'D'];
-    let activeSubject = null; // 'drone' | 'english'
+    let activeSubject = null; // 'drone' | 'english' | null
+    let toastTimer = null;
 
     function shuffle(arr) {
       const a = [...arr];
@@ -537,10 +538,11 @@
 
     function showToast(msg) {
       const el = $('toast');
+      if (!el) return;
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
     function showConfirm(title, msg, onOk) {
@@ -550,88 +552,83 @@
       $('confirmCancel').onclick = () => $('confirmModal').classList.add('hidden');
       $('confirmOk').onclick = () => {
         $('confirmModal').classList.add('hidden');
-        onOk();
+        if (typeof onOk === 'function') onOk();
       };
     }
 
     function stopSpeak() {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
     }
 
-    // 隱藏所有主視圖
     function hideAllViews() {
-      ['droneHomeView', 'droneQuizView', 'droneResultView', 'engHomeView', 'engQuizView', 'engResultView'].forEach(id => {
-        $(id).classList.add('hidden');
+      [
+        'droneHomeView', 'droneQuizView', 'droneResultView',
+        'engHomeView', 'engQuizView', 'engResultView',
+        'droneQuizTools', 'droneStatsBar', 'btnHome'
+      ].forEach(id => {
+        const el = $(id);
+        if (el) el.classList.add('hidden');
       });
-      $('droneQuizTools').classList.add('hidden');
-      $('droneStatsBar').classList.add('hidden');
-      $('btnHome').classList.add('hidden');
     }
 
-    // =========================================================================
-    // 科目分類選擇視窗 (Modal) 與主題切換
-    // =========================================================================
     function updateModalStats() {
-      // 無人機統計
-      $('modalDroneTotal').textContent = `${DRONE_QUESTIONS.length} 題`;
-      $('modalDroneProgress').textContent = `已練習：${Object.keys(droneState.answered).length} / ${DRONE_QUESTIONS.length} 題`;
-      $('modalDroneWrong').textContent = `待複習錯題：${droneState.wrongIds.length} 題`;
-
-      // 英文文法統計
-      $('modalEngProgress').textContent = `已練習：${Object.keys(engState.history).length} / ${ENG_QUESTIONS.length} 題`;
-      $('modalEngWrong').textContent = `待複習錯題：${engState.wrongIds.length} 題`;
+      if (typeof DRONE_QUESTIONS !== 'undefined') {
+        $('modalDroneTotal').textContent = `${DRONE_QUESTIONS.length} 題`;
+        $('modalDroneProgress').textContent = `已練習：${Object.keys(droneState.answered).length} 題`;
+        $('modalDroneWrong').textContent = `待複習錯題：${droneState.wrongIds.length} 題`;
+      }
+      if (typeof ENG_QUESTIONS !== 'undefined') {
+        $('modalEngProgress').textContent = `已練習：${Object.keys(engState.history).length} / ${ENG_QUESTIONS.length} 題`;
+        $('modalEngWrong').textContent = `待複習錯題：${engState.wrongIds.length} 題`;
+      }
     }
 
     function openSubjectModal() {
       stopSpeak();
       updateModalStats();
-      $('btnCloseSubjectModal').classList.toggle('hidden', !activeSubject);
       $('subjectModal').classList.remove('hidden');
-    }
-
-    function closeSubjectModal() {
-      if (!activeSubject) return;
-      $('subjectModal').classList.add('hidden');
-    }
-
-    function applyTheme(subject) {
-      const header = $('appHeader');
-      const btnSwitch = $('btnSwitchSubject');
-      if (subject === 'english') {
-        document.body.classList.add('theme-english');
-        header.className = 'bg-navy-800 text-white border-b border-navy-900 sticky top-0 z-30 shadow-sm transition-colors duration-200';
-        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border-white/20';
-      } else {
-        document.body.classList.remove('theme-english');
-        header.className = 'bg-white/95 backdrop-blur text-slate-800 border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-colors duration-200';
-        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200';
+      if (activeSubject) {
+        $('btnCloseSubjectModal').classList.remove('hidden');
       }
     }
 
-    function switchSubject(subject) {
-      stopSpeak();
-      clearTimeout(droneSession.autoNextTimer);
-      activeSubject = subject;
-      applyTheme(subject);
+    function closeSubjectModal() {
       $('subjectModal').classList.add('hidden');
+    }
 
+    function switchSubject(subject) {
+      activeSubject = subject;
+      closeSubjectModal();
+      const header = $('appHeader');
+      const btnSwitch = $('btnSwitchSubject');
       if (subject === 'drone') {
+        document.body.classList.remove('theme-english');
+        header.className = 'bg-white/95 backdrop-blur border-b border-teal-200 sticky top-0 z-30 shadow-sm text-teal-950 transition-colors duration-200';
+        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border-teal-200';
         renderDroneHome();
       } else {
+        document.body.classList.add('theme-english');
+        header.className = 'bg-navy-800 border-b border-navy-900 sticky top-0 z-30 shadow-sm text-white transition-colors duration-200';
+        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-navy-700 hover:bg-navy-600 text-white border-navy-600';
         renderEngHome();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function handleHeaderBack() {
-      stopSpeak();
-      if (activeSubject === 'drone') renderDroneHome();
-      else if (activeSubject === 'english') renderEngHome();
-      else openSubjectModal();
+      if (activeSubject === 'drone') {
+        renderDroneHome();
+      } else if (activeSubject === 'english') {
+        renderEngHome();
+      } else {
+        openSubjectModal();
+      }
     }
 
     // =========================================================================
-    // [題庫 A] 遙控無人機專業操作證學科測驗（完整題庫與原功能）
+    // [題庫 A] 遙控無人機專業操作證學科測驗
     // =========================================================================
     const DRONE_CHAPTER_NAMES = {
       1: '第一章：民用航空法及相關法規',
@@ -643,13 +640,13 @@
     const CHAPTER_ANSWERS = {
       1: [
         'D','D','C','A','C','A','B','D','D','D','C','D','A','B','B','D','A','B','D','A',
-        'A','D','B','C','A','B','C','A','B','C','C','B','A','A','A','C','D','B','A','D',
+        'A','D','B','C','A','B','C','A','B','C','C','B','A','A','A','C','D','B','B','D',
         'C','B','D','A','C','A','D','A','D','A','B','D','B','B','D','B','A','A','C','D',
-        'B','C','D','A','D','D','A','C','D','B','A','C','B','D','A','C','D','B','A','B',
-        'D','A','D','C','D','C','C','C','A','B','B','C','B','C','D','A','A','A','B','B',
-        'C','C','C','C','C','D','B','B','A','A','B','D','B','B','B','B','D','B','D','B',
-        'A','B','C','C','B','C','A','D','D','A','B','D','A','C','D','D','C','B','B','A',
-        'C','D','C','D','C','C'
+        'B','C','D','A','D','D','A','C','D','D','A','A','B','A','A','C','D','B','A','B',
+        'D','A','D','C','D','A','C','C','A','B','B','C','B','C','D','A','A','A','B','C',
+        'B','C','C','C','C','D','B','B','A','A','B','D','B','A','B','B','B','D','B','A',
+        'B','C','C','B','C','B','A','D','B','D','A','C','D','D','A','B','B','A','C','D',
+        'C','D','C'
       ],
       2: [
         'D','C','D','D','D','A','D','D','B','D','A','B','C','D','D','D','D','B','C','B',
@@ -657,10 +654,10 @@
         'B','C','B','A','A','C','B','A','B','B','C','C','B','A','D','B','A','D','A','A',
         'C','D','B','C','A','B','C','D','B','C','A','D','B','A','C','D','C','B','A','C',
         'D','A','B','D','C','A','D','B','C','B','A','D','D','C','B','B','A','D','C','D',
-        'A','A','A','C','A','D','A','D','D','D','A','D','C','C','C','B','B','A','A','C',
-        'B','D','A','B','C','D','A','B','D','C','D','A','D','B','D','A','C','B','D','B',
-        'D','B','D','C','A','C','D','D','C','B','D','A','B','B','C','A','B','C','A','C',
-        'C','D','A','B','C','B','A','A','C','B','A','B','A','A','C','B','D','C','B','A',
+        'D','A','A','B','A','D','A','D','D','D','A','D','C','C','C','B','B','A','A','C',
+        'B','D','B','C','D','A','B','D','D','C','D','A','D','B','D','A','C','B','D','B',
+        'D','B','D','C','A','D','D','D','D','D','A','B','B','C','C','B','A','B','C','D',
+        'C','D','C','B','C','B','B','C','A','B','D','C','B','A','A','C','D','D','B','B',
         'C','B','A','B','B','A','C','A','C','A','C','A','C','B','C','B','B','C','B','B',
         'A','A','C','B','C','A','C','A','A','B','C','D','A','B','C','A','A','A','B','B',
         'B','B','B','A','B','D','D','C','A','D','B','C','D','A'
@@ -4091,10 +4088,19 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
     });
 
     // =========================================================================
-    // [題庫 B] 英文文法 120 題刷題神器（完整題庫與原功能）
+    // [題庫 B] 英文文法 120 題刷題神器（100% 逐字採用您提供的完整題庫）
     // =========================================================================
+    const ROUND_TITLES = {
+      1: '第 1 回：英文文法練習題（一）',
+      2: '第 2 回：英文文法練習題（二）',
+      3: '第 3 回：英文文法練習題（三）',
+      4: '第 4 回：英文文法練習題（四）',
+      5: '第 5 回：英文文法練習題（五）',
+      6: '第 6 回：英文文法練習題（六）',
+    };
+
     const ENG_QUESTIONS = [
-      // ==================== 第 1 回 ====================
+      // 第 1 回
       { id: '1-1', round: 1, num: 1, q: "Lisa is a very ______ girl.", opts: ["beautify", "beautifully", "beautiful", "beauty"], ans: "C", trans: "莉莎是個很漂亮的女孩。" },
       { id: '1-2', round: 1, num: 2, q: "I am not the tallest in my family. My ______ very tall.", opts: ["families are all", "family is all", "all family are", "family are all"], ans: "D", trans: "我不是家裡面最高的，我的家人都很高。" },
       { id: '1-3', round: 1, num: 3, q: "Please make the most of your time. Wasting ______ is wasting life.", opts: ["time", "the time", "a time", "that time"], ans: "A", trans: "請善用你的時間，浪費時間就是浪費生命。" },
@@ -4106,125 +4112,120 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
       { id: '1-9', round: 1, num: 9, q: "The fact ______ you made the mistake is true.", opts: ["how", "that", "where", "when"], ans: "B", trans: "你犯了錯的這件事實是真的。" },
       { id: '1-10', round: 1, num: 10, q: "These books belong to you, while ______ are mine.", opts: ["this", "that", "those", "which"], ans: "C", trans: "這些書屬於你的，而那些是我的。" },
       { id: '1-11', round: 1, num: 11, q: "Laura is the girl ______ I have worked for three years. She is my best friend among my colleagues.", opts: ["who", "whom", "for whom", "with whom"], ans: "D", trans: "蘿拉是我共事三年的女孩，她是我同事裡最要好的朋友。" },
-      { id: '1-12', round: 1, num: 12, q: "People ______ English is very good can find jobs more easily.", opts: ["whose", "who", "of which", "whom"], ans: "A", trans: "英文很好的人比較容易找到工作。" },
-      { id: '1-13', round: 1, num: 13, q: "Alice: Who left the window open? Betty: I don't know. I ______ it when I walked by.", opts: ["did close", "close", "closed", "am closing"], ans: "C", trans: "艾莉絲：是誰沒關窗戶的？　貝蒂：我不知道，我走過去時有把它關上啊。" },
-      { id: '1-14', round: 1, num: 14, q: "He ______ go to a party tomorrow night.", opts: ["will", "is", "has", "does"], ans: "A", trans: "他明天晚上要去參加派對。" },
-      { id: '1-15', round: 1, num: 15, q: "My friends ______ me at the airport when I arrived.", opts: ["were waiting for", "are waiting for", "have waited", "waited"], ans: "A", trans: "我抵達時，我的朋友正在機場等著我。" },
-      { id: '1-16', round: 1, num: 16, q: "He has ______ English for five years.", opts: ["study", "studying", "to study", "studied"], ans: "D", trans: "他讀英文已經五年了。" },
-      { id: '1-17', round: 1, num: 17, q: "By the end of this year, I ______ here for two years.", opts: ["will be working", "will have worked", "have worked", "am working"], ans: "B", trans: "今年年底時，我就在這工作滿兩年了。" },
-      { id: '1-18', round: 1, num: 18, q: "I like to get up early, ______ my wife likes to sleep late.", opts: ["as", "but", "though", "or"], ans: "B", trans: "我喜歡早起，但我太太喜歡晚起。" },
-      { id: '1-19', round: 1, num: 19, q: "We were talking ______ the phone when suddenly the line went dead.", opts: ["in", "at", "on", "to"], ans: "C", trans: "我們正在講電話，結果突然就斷線了。" },
-      { id: '1-20', round: 1, num: 20, q: "It is hard to ______ the difference between the twins.", opts: ["tell", "speak", "say", "talk"], ans: "A", trans: "要分辨那對雙胞胎很不容易。" },
-
-      // ==================== 第 2 回 ====================
-      { id: '2-1', round: 2, num: 1, q: "They ______ be at home, because the lights are off.", opts: ["can't", "mustn't", "needn't", "haven't"], ans: "A", trans: "他們不可能在家，因為燈都關著。" },
-      { id: '2-2', round: 2, num: 2, q: "It ______ rain tomorrow, so bring an umbrella with you.", opts: ["can", "will", "should", "may"], ans: "D", trans: "明天可能會下雨，所以你隨身帶把傘吧。" },
-      { id: '2-3', round: 2, num: 3, q: "You ______ drive without a license.", opts: ["needn't", "mustn't", "couldn't", "wouldn't"], ans: "B", trans: "你絕不能無照駕駛。" },
-      { id: '2-4', round: 2, num: 4, q: "There ______ many books on the shelf.", opts: ["is", "are", "has", "have"], ans: "B", trans: "架子上有許多書。" },
-      { id: '2-5', round: 2, num: 5, q: "The dog ______ bitten by a snake was taken to the vet.", opts: ["what was", "was", "which", "that was"], ans: "D", trans: "被蛇咬到的狗已經被帶去看獸醫了。" },
-      { id: '2-6', round: 2, num: 6, q: "He ______ a letter from his friend yesterday.", opts: ["received", "receive", "has received", "had received"], ans: "A", trans: "他昨天收到一封朋友來的信。" },
-      { id: '2-7', round: 2, num: 7, q: "They have ______ to Japan twice.", opts: ["been", "gone", "arrived", "went"], ans: "A", trans: "他們去過日本兩次。" },
-      { id: '2-8', round: 2, num: 8, q: "He got up late; ______, he missed the bus.", opts: ["so", "because", "therefore", "however"], ans: "C", trans: "他晚起了；因此，他沒搭到公車。" },
-      { id: '2-9', round: 2, num: 9, q: "When I entered the room, he ______ television.", opts: ["watched", "is watching", "was watching", "watches"], ans: "C", trans: "我進房間時，他正在看電視。" },
-      { id: '2-10', round: 2, num: 10, q: "What makes you ______ so?", opts: ["think", "to think", "thought", "thinking"], ans: "A", trans: "是什麼讓你這麼想？" },
-      { id: '2-11', round: 2, num: 11, q: "The teacher demanded that the students ______ on time.", opts: ["be", "are", "were", "have been"], ans: "A", trans: "老師要求學生們準時。" },
-      { id: '2-12', round: 2, num: 12, q: "The book is worth ______.", opts: ["to read", "being read", "read", "reading"], ans: "D", trans: "這本書值得一讀。" },
-      { id: '2-13', round: 2, num: 13, q: "I am looking forward to ______ you soon.", opts: ["seeing", "see", "saw", "seen"], ans: "A", trans: "我期待很快見到你。" },
-      { id: '2-14', round: 2, num: 14, q: "He used to ______ to school by bus.", opts: ["go", "going", "went", "gone"], ans: "A", trans: "他過去常搭公車上學。" },
-      { id: '2-15', round: 2, num: 15, q: "He is used to ______ up early.", opts: ["get", "getting", "got", "gotten"], ans: "B", trans: "他習慣早起。" },
-      { id: '2-16', round: 2, num: 16, q: "The manager made me ______ the report again.", opts: ["to type", "typing", "type", "typed"], ans: "C", trans: "經理要我重打那份報告。" },
-      { id: '2-17', round: 2, num: 17, q: "I had my car ______ yesterday.", opts: ["wash", "washed", "washing", "to wash"], ans: "B", trans: "我昨天讓人洗了我的車。" },
-      { id: '2-18', round: 2, num: 18, q: "______ the weather was bad, they went hiking.", opts: ["Although", "Because", "Since", "If"], ans: "A", trans: "儘管天氣不好，他們還是去健行。" },
-      { id: '2-19', round: 2, num: 19, q: "She is ______ a nice girl that everyone likes her.", opts: ["so", "very", "too", "such"], ans: "D", trans: "她是如此好的一個女孩，以致每個人都喜歡她。" },
-      { id: '2-20', round: 2, num: 20, q: "The coffee is ______ hot for me to drink.", opts: ["so", "very", "too", "such"], ans: "C", trans: "這咖啡對我來說太燙了不能喝。" },
-
-      // ==================== 第 3 回 ====================
-      { id: '3-1', round: 3, num: 1, q: "Waiter: May I take your order? Guest: ______", opts: ["No, thanks. I am full.", "Yes, I would like a steak, please.", "Sure, here is the money.", "Yes, this restaurant is great."], ans: "B", trans: "服務生：我可以為您點餐了嗎？\n客人：好的，我要一份牛排，謝謝。" },
-      { id: '3-2', round: 3, num: 2, q: "She was absent ______ school yesterday because of a cold.", opts: ["from", "at", "in", "to"], ans: "A", trans: "她昨天因為感冒沒去上學。" },
-      { id: '3-3', round: 3, num: 3, q: "I am interested ______ learning French.", opts: ["on", "at", "in", "to"], ans: "C", trans: "我對學法文有興趣。" },
-      { id: '3-4', round: 3, num: 4, q: "He is good ______ playing basketball.", opts: ["on", "at", "in", "for"], ans: "B", trans: "他擅長打籃球。" },
-      { id: '3-5', round: 3, num: 5, q: "Don't laugh ______ him; he is trying his best.", opts: ["on", "at", "to", "for"], ans: "B", trans: "別嘲笑他；他已經盡力了。" },
-      { id: '3-6', round: 3, num: 6, q: "Please take care ______ my dog while I am away.", opts: ["of", "for", "with", "at"], ans: "A", trans: "我不在時請幫我照顧我的狗。" },
-      { id: '3-7', round: 3, num: 7, q: "He ran out ______ money before the end of the month.", opts: ["from", "of", "for", "with"], ans: "B", trans: "他在月底前就把錢花光了。" },
-      { id: '3-8', round: 3, num: 8, q: "I can't put up ______ his bad temper anymore.", opts: ["with", "to", "for", "on"], ans: "A", trans: "我再也無法忍受他的壞脾氣了。" },
-      { id: '3-9', round: 3, num: 9, q: "She turned ______ his proposal of marriage.", opts: ["on", "off", "down", "up"], ans: "C", trans: "她拒絕了他的求婚。" },
-      { id: '3-10', round: 3, num: 10, q: "Could you turn ______ the radio? It's too loud.", opts: ["on", "up", "down", "over"], ans: "C", trans: "你能把收音機關小聲一點嗎？太大聲了。" },
-      { id: '3-11', round: 3, num: 11, q: "He doesn't like coffee, and ______ do I.", opts: ["so", "either", "neither", "too"], ans: "C", trans: "他不喜歡咖啡，我也不喜歡。" },
-      { id: '3-12', round: 3, num: 12, q: "He can swim, and ______ can I.", opts: ["so", "either", "neither", "too"], ans: "A", trans: "他會游泳，我也會。" },
-      { id: '3-13', round: 3, num: 13, q: "You have never been to America, ______?", opts: ["have you", "haven't you", "do you", "don't you"], ans: "A", trans: "你從沒去過美國，對吧？" },
-      { id: '3-14', round: 3, num: 14, q: "Let's go for a walk, ______?", opts: ["will you", "shall we", "don't we", "do we"], ans: "B", trans: "我們去散步吧，好嗎？" },
-      { id: '3-15', round: 3, num: 15, q: "Tom has ______ money than John.", opts: ["fewer", "less", "little", "few"], ans: "B", trans: "湯姆的錢比約翰少。" },
-      { id: '3-16', round: 3, num: 16, q: "She is ______ tallest girl in her class.", opts: ["a", "an", "the", "x"], ans: "C", trans: "她是班上最高的女孩。" },
-      { id: '3-17', round: 3, num: 17, q: "This problem is much ______ than that one.", opts: ["difficult", "more difficult", "most difficult", "the most difficult"], ans: "B", trans: "這問題比那個問題困難多了。" },
-      { id: '3-18', round: 3, num: 18, q: "The more you read, ______ you will know.", opts: ["more", "most", "the more", "the most"], ans: "C", trans: "你讀得越多，知道的就越多。" },
-      { id: '3-19', round: 3, num: 19, q: "She speaks English ______ than I do.", opts: ["well", "better", "best", "good"], ans: "B", trans: "她英文說得比我好。" },
-      { id: '3-20', round: 3, num: 20, q: "My watch is different ______ yours.", opts: ["from", "with", "to", "as"], ans: "A", trans: "我的手錶跟你的不一樣。" },
-
-      // ==================== 第 4 回 ====================
-      { id: '4-1', round: 4, num: 1, q: "If it ______ tomorrow, we will cancel the picnic.", opts: ["rains", "rained", "will rain", "is raining"], ans: "A", trans: "如果明天下雨，我們就取消野餐。" },
-      { id: '4-2', round: 4, num: 2, q: "If I ______ you, I would apologize to her.", opts: ["am", "was", "were", "have been"], ans: "C", trans: "如果我是你，我會向她道歉。" },
-      { id: '4-3', round: 4, num: 3, q: "If I had known the truth, I ______ you.", opts: ["would tell", "would have told", "told", "will tell"], ans: "B", trans: "如果當時我知道真相，我早就告訴你了。" },
-      { id: '4-4', round: 4, num: 4, q: "I wish I ______ a bird so that I could fly.", opts: ["am", "was", "were", "be"], ans: "C", trans: "我希望我是一隻鳥，那我就能飛翔。" },
-      { id: '4-5', round: 4, num: 5, q: "I wish I ______ harder when I was young.", opts: ["studied", "had studied", "study", "have studied"], ans: "B", trans: "我希望我年輕時有更努力讀書。" },
-      { id: '4-6', round: 4, num: 6, q: "It's time we ______ home.", opts: ["go", "went", "will go", "have gone"], ans: "B", trans: "是我們該回家的時候了。" },
-      { id: '4-7', round: 4, num: 7, q: "The movie was so ______ that I fell asleep.", opts: ["bored", "boring", "bore", "boredom"], ans: "B", trans: "這部電影無聊到我都睡著了。" },
-      { id: '4-8', round: 4, num: 8, q: "She felt ______ with her job.", opts: ["bored", "boring", "bore", "boredom"], ans: "A", trans: "她覺得她的工作很無聊。" },
-      { id: '4-9', round: 4, num: 9, q: "The news ______ surprising.", opts: ["is", "are", "were", "have"], ans: "A", trans: "這消息令人驚訝。" },
-      { id: '4-10', round: 4, num: 10, q: "Every student and every teacher ______ invited to the party.", opts: ["was", "were", "are", "have been"], ans: "A", trans: "每位學生與每位老師都被邀請參加派對。" },
-      { id: '4-11', round: 4, num: 11, q: "Either you or he ______ to clean the room.", opts: ["have", "has", "are", "is"], ans: "B", trans: "不是你就是他得去打掃房間。" },
-      { id: '4-12', round: 4, num: 12, q: "Neither the teacher nor the students ______ in the classroom.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "老師和學生們都不在教室裡。" },
-      { id: '4-13', round: 4, num: 13, q: "The number of cars in the city ______ increasing.", opts: ["is", "are", "were", "have"], ans: "A", trans: "這座城市裡的汽車數量正在增加。" },
-      { id: '4-14', round: 4, num: 14, q: "A number of students ______ absent today.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "今天有許多學生缺席。" },
-      { id: '4-15', round: 4, num: 15, q: "He spent two hours ______ his homework.", opts: ["do", "to do", "doing", "done"], ans: "C", trans: "他花了兩小時做作業。" },
-      { id: '4-16', round: 4, num: 16, q: "It took me two hours ______ my homework.", opts: ["do", "to do", "doing", "done"], ans: "B", trans: "做作業花了我兩小時。" },
-      { id: '4-17', round: 4, num: 17, q: "He reminded me ______ the door.", opts: ["lock", "to lock", "locking", "locked"], ans: "B", trans: "他提醒我要鎖門。" },
-      { id: '4-18', round: 4, num: 18, q: "I forgot ______ him yesterday, so I have to call him now.", opts: ["call", "to call", "calling", "called"], ans: "B", trans: "我昨天忘了打給他，所以我現在得打給他。" },
-      { id: '4-19', round: 4, num: 19, q: "I will never forget ______ Paris for the first time.", opts: ["visit", "to visit", "visiting", "visited"], ans: "C", trans: "我永遠不會忘記第一次造訪巴黎的經歷。" },
-      { id: '4-20', round: 4, num: 20, q: "Stop ______; the baby is sleeping.", opts: ["talk", "to talk", "talking", "talked"], ans: "C", trans: "停止說話；寶寶正在睡覺。" },
-
-      // ==================== 第 5 回 ====================
-      { id: '5-1', round: 5, num: 1, q: "The window ______ by the boy yesterday.", opts: ["broke", "was broken", "is broken", "has broken"], ans: "B", trans: "那扇窗戶昨天被那個男孩打破了。" },
-      { id: '5-2', round: 5, num: 2, q: "English ______ all over the world.", opts: ["speaks", "is spoken", "spoke", "was spoken"], ans: "B", trans: "全世界都在說英文。" },
-      { id: '5-3', round: 5, num: 3, q: "The building ______ next year.", opts: ["will finish", "will be finished", "is finished", "was finished"], ans: "B", trans: "這棟大樓明年將會完工。" },
-      { id: '5-4', round: 5, num: 4, q: "The letter ______ right now.", opts: ["is writing", "is being written", "was written", "has written"], ans: "B", trans: "那封信現在正在書寫中。" },
-      { id: '5-5', round: 5, num: 5, q: "I have never seen ______ a beautiful sunset.", opts: ["so", "such", "very", "too"], ans: "B", trans: "我從沒見過這麼美的夕陽。" },
-      { id: '5-6', round: 5, num: 6, q: "No sooner had I arrived at the station ______ the train left.", opts: ["when", "than", "then", "before"], ans: "B", trans: "我一到車站火車就開走了。" },
-      { id: '5-7', round: 5, num: 7, q: "Hardly had I fallen asleep ______ the phone rang.", opts: ["when", "than", "then", "after"], ans: "A", trans: "我剛睡著電話就響了。" },
-      { id: '5-8', round: 5, num: 8, q: "Not only he but also his sisters ______ coming.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "不僅是他，連他的姊妹們也要來。" },
-      { id: '5-9', round: 5, num: 9, q: "I don't know ______ he will come or not.", opts: ["if", "whether", "that", "what"], ans: "B", trans: "我不知道他會不會來。" },
-      { id: '5-10', round: 5, num: 10, q: "Could you tell me ______?", opts: ["where is the station", "where the station is", "where the station", "the station is where"], ans: "B", trans: "你能告訴我車站在哪裡嗎？" },
-      { id: '5-11', round: 5, num: 11, q: "He asked me what ______.", opts: ["was my name", "is my name", "my name was", "my name is"], ans: "C", trans: "他問我叫什麼名字。" },
-      { id: '5-12', round: 5, num: 12, q: "______ in the street, I saw an old friend.", opts: ["Walked", "Walking", "To walk", "Having walked"], ans: "B", trans: "走在街上時，我看到一位老朋友。" },
-      { id: '5-13', round: 5, num: 13, q: "______ from the hill, the town looks very small.", opts: ["Seeing", "Seen", "To see", "Saw"], ans: "B", trans: "從小山上往下看，這個鎮顯得很小。" },
-      { id: '5-14', round: 5, num: 14, q: "______ finished his homework, he went out to play.", opts: ["Have", "Has", "Having", "Had"], ans: "C", trans: "寫完作業後，他出去玩了。" },
-      { id: '5-15', round: 5, num: 15, q: "This is the house ______ I was born.", opts: ["which", "that", "where", "when"], ans: "C", trans: "這就是我出生的房子。" },
-      { id: '5-16', round: 5, num: 16, q: "I will never forget the day ______ I met you.", opts: ["which", "that", "where", "when"], ans: "D", trans: "我永遠不會忘記我遇見你的那一天。" },
-      { id: '5-17', round: 5, num: 17, q: "That is the reason ______ he was late.", opts: ["why", "which", "that", "when"], ans: "A", trans: "那就是他遲到的原因。" },
-      { id: '5-18', round: 5, num: 18, q: "He is the only person ______ I can trust.", opts: ["which", "who", "whom", "that"], ans: "D", trans: "他是我唯一能信任的人。" },
-      { id: '5-19', round: 5, num: 19, q: "Everything ______ I have is yours.", opts: ["which", "who", "that", "what"], ans: "C", trans: "我擁有的一切都是你的。" },
-      { id: '5-20', round: 5, num: 20, q: "______ he said is true.", opts: ["That", "What", "Which", "Who"], ans: "B", trans: "他所說的都是真的。" },
-
-      // ==================== 第 6 回 ====================
-      { id: '6-1', round: 6, num: 1, q: "Do you mind ______ the window?", opts: ["open", "to open", "opening", "opened"], ans: "C", trans: "你介意打開窗戶嗎？" },
-      { id: '6-2', round: 6, num: 2, q: "Would you like ______ a cup of tea?", opts: ["have", "to have", "having", "had"], ans: "B", trans: "你想喝杯茶嗎？" },
-      { id: '6-3', round: 6, num: 3, q: "I prefer walking ______ taking a bus.", opts: ["than", "to", "from", "over"], ans: "B", trans: "比起搭公車，我寧願走路。" },
-      { id: '6-4', round: 6, num: 4, q: "I would rather stay at home ______ go out.", opts: ["than", "to", "from", "over"], ans: "A", trans: "我寧願待在家也不想出門。" },
-      { id: '6-5', round: 6, num: 5, q: "He went to bed early ______ he could get up early.", opts: ["so that", "in order to", "so as to", "because of"], ans: "A", trans: "他早睡是為了能夠早起。" },
-      { id: '6-6', round: 6, num: 6, q: "He worked hard ______ pass the exam.", opts: ["so that", "in order to", "because", "although"], ans: "B", trans: "他努力讀書是為了通過考試。" },
-      { id: '6-7', round: 6, num: 7, q: "______ the heavy rain, the game was canceled.", opts: ["Because", "Although", "Because of", "Despite"], ans: "C", trans: "因為這場大雨，比賽取消了。" },
-      { id: '6-8', round: 6, num: 8, q: "______ his age, he is still very active.", opts: ["Although", "Though", "Despite", "Because of"], ans: "C", trans: "儘管年紀大了，他依然很有活力。" },
-      { id: '6-9', round: 6, num: 9, q: "It is kind ______ you to help me.", opts: ["for", "of", "to", "with"], ans: "B", trans: "你能幫我真是太好了。" },
-      { id: '6-10', round: 6, num: 10, q: "It is important ______ us to learn English.", opts: ["for", "of", "to", "with"], ans: "A", trans: "對我們來說學英文很重要。" },
-      { id: '6-11', round: 6, num: 11, q: "He apologized ______ me for being late.", opts: ["for", "to", "at", "with"], ans: "B", trans: "他為遲到向我道歉。" },
-      { id: '6-12', round: 6, num: 12, q: "She congratulated me ______ my success.", opts: ["for", "to", "on", "with"], ans: "C", trans: "她恭賀我的成功。" },
-      { id: '6-13', round: 6, num: 13, q: "I borrowed a book ______ the library.", opts: ["to", "from", "with", "of"], ans: "B", trans: "我從圖書館借了一本書。" },
-      { id: '6-14', round: 6, num: 14, q: "Can you lend your pen ______ me?", opts: ["to", "from", "with", "for"], ans: "A", trans: "你能把筆借給我嗎？" },
-      { id: '6-15', round: 6, num: 15, q: "The teacher divided the class ______ four groups.", opts: ["into", "onto", "with", "among"], ans: "A", trans: "老師把全班分成四組。" },
-      { id: '6-16', round: 6, num: 16, q: "She depends ______ her parents for money.", opts: ["at", "in", "on", "to"], ans: "C", trans: "她經濟上依賴父母。" },
-      { id: '6-17', round: 6, num: 17, q: "I agree ______ you completely.", opts: ["to", "on", "with", "at"], ans: "C", trans: "我完全同意你的看法。" },
-      { id: '6-18', round: 6, num: 18, q: "She is afraid ______ snakes.", opts: ["to", "of", "with", "for"], ans: "B", trans: "她害怕蛇。" },
-      { id: '6-19', round: 6, num: 19, q: "He is proud ______ his son.", opts: ["to", "of", "with", "for"], ans: "B", trans: "他以他的兒子為榮。" },
-      { id: '6-20', round: 6, num: 20, q: "Take off your shoes before ______ the room.", opts: ["enter", "to enter", "entering", "entered"], ans: "C", trans: "進房間前請脫掉鞋子。" }
+      { id: '1-12', round: 1, num: 12, q: "People ______ English is very good can find jobs more easily.", opts: ["who", "whose", "that", "of which"], ans: "B", trans: "英文很好的人可以更容易找到工作。" },
+      { id: '1-13', round: 1, num: 13, q: "Ruth was so shocked to hear that bad news. She didn't know ______ to do to help her friend.", opts: ["that", "what", "when", "how"], ans: "B", trans: "露絲聽到那壞消息很驚訝。她不知道怎麼做才能幫助她的朋友。" },
+      { id: '1-14', round: 1, num: 14, q: "They will arrive here on Friday, ______ my brother is leaving for New York.", opts: ["where", "which", "when", "how"], ans: "C", trans: "他們會在星期五抵達這裡，那時我哥哥正前往紐約。" },
+      { id: '1-15', round: 1, num: 15, q: "You'd better explain the reason ______ you are late for work again to the manager yourself.", opts: ["where", "why", "when", "how"], ans: "B", trans: "你最好自己跟經理解釋為什麼你上班又遲到。" },
+      { id: '1-16', round: 1, num: 16, q: "______ you go to John's party tomorrow, I will go with you.", opts: ["Although", "How", "If", "So"], ans: "C", trans: "如果你明天去約翰的派對，我就會跟你去。" },
+      { id: '1-17', round: 1, num: 17, q: "My father gave ______.", opts: ["me to a gift", "a gift me", "me a gift", "a gift of me"], ans: "C", trans: "我爸爸給我一個禮物。" },
+      { id: '1-18', round: 1, num: 18, q: "Tracy was reading a novel when we ______ her.", opts: ["saw", "looked", "thought", "laughed"], ans: "A", trans: "當我們看到崔西的時候，她正在看小說。" },
+      { id: '1-19', round: 1, num: 19, q: "He ______ me that you had won the lottery.", opts: ["talked", "said", "spoke", "told"], ans: "D", trans: "他告訴我你中了樂透。" },
+      { id: '1-20', round: 1, num: 20, q: "Applicant: When can I know the result? Office: We'll ______ as soon as possible.", opts: ["inform you of the news", "inform you the news", "inform the news of you", "inform the news to you"], ans: "A", trans: "應徵者：我什麼時候可以知道結果？　雇方：我們會盡快通知你消息。" },
+      // 第 2 回
+      { id: '2-1', round: 2, num: 1, q: "My brother is a history teacher. He ______ at a senior high school.", opts: ["taught", "has taught", "will teach", "teaches"], ans: "D", trans: "我哥哥是歷史老師，他在高中教書。" },
+      { id: '2-2', round: 2, num: 2, q: "Dad: Where is Mom, Ken? Ken: She ______ in the kitchen.", opts: ["cooks", "is cooking", "has cooked", "will cook"], ans: "B", trans: "爸爸：肯，媽媽在哪裡？　肯：她在廚房煮飯。" },
+      { id: '2-3', round: 2, num: 3, q: "My uncle and his family ______ to the United States in 1978.", opts: ["was going to move", "moved", "would move", "had moved"], ans: "B", trans: "我叔叔和他家人在 1978 年時搬到美國。" },
+      { id: '2-4', round: 2, num: 4, q: "When the telephone rang, I ______ a bath. Mom answered the phone and took a message for me.", opts: ["took", "was taking", "would take", "had taken"], ans: "B", trans: "當電話響的時候，我正在洗澡。媽媽接聽電話並為我傳口信。" },
+      { id: '2-5', round: 2, num: 5, q: "I don't know why I still can't speak English well. I ______ English for more than three years.", opts: ["study", "am studying", "studied", "have studied"], ans: "D", trans: "我不知道為什麼我英語還說得不好，我已經學超過三年了。" },
+      { id: '2-6', round: 2, num: 6, q: "By the end of this month, I ______ twenty books in a year.", opts: ["will be reading", "will have finished reading", "will have finished to read", "will be finished reading"], ans: "B", trans: "在這個月底前，我將在一年內看完二十本書。" },
+      { id: '2-7', round: 2, num: 7, q: "How many countries ______?", opts: ["did you ever go", "had you ever gone", "have you gone to", "have you ever been to"], ans: "D", trans: "你曾經去過多少個國家？" },
+      { id: '2-8', round: 2, num: 8, q: "She ______ some last-minute shopping before she went to the airport.", opts: ["have done", "would do", "had done", "could have been doing"], ans: "C", trans: "在去機場之前，她做了行前最後一分鐘的採購。" },
+      { id: '2-9', round: 2, num: 9, q: "I ______ that he ______ come.", opts: ["didn't know; could", "don't know; should", "didn't expect; would", "didn't think; might"], ans: "C", trans: "我沒有料到他會來。" },
+      { id: '2-10', round: 2, num: 10, q: "Peggy: Do you have any message from Martha? Tracy: No. I ______ anything from her since she left.", opts: ["don't know", "haven't been knowing", "haven't heard", "haven't been hearing"], ans: "C", trans: "佩吉：妳有瑪莎的消息嗎？　崔西：沒有，自從她離開後，我都沒收到她的音訊。" },
+      { id: '2-11', round: 2, num: 11, q: "I ______ the money to you as soon as I get my salary.", opts: ["am returning", "would return", "will be returning", "will return"], ans: "D", trans: "我一領到薪水，就會把錢還給你。" },
+      { id: '2-12', round: 2, num: 12, q: "Zoe ______ her grandmother once a week. She loves her grandma very much.", opts: ["will visit", "visits", "is visiting", "visited"], ans: "B", trans: "柔依一星期拜訪她祖母一次，她非常喜愛她的祖母。" },
+      { id: '2-13', round: 2, num: 13, q: "I don't have much time now for traveling around the world. However, I ______ by the year 2015. Can you wait until then?", opts: ["will be having retired", "will be retired", "am going to retire", "will have retired"], ans: "D", trans: "我現在沒有很多時間可以環遊世界。不過我到 2015 年會退休，你可以等到那時嗎？" },
+      { id: '2-14', round: 2, num: 14, q: "I usually ______ my teeth before I go to bed.", opts: ["brush", "am brushing", "brushed", "will brush"], ans: "A", trans: "我通常睡覺前會刷牙。" },
+      { id: '2-15', round: 2, num: 15, q: "As soon as Rita finished talking on the phone, she ______ the room.", opts: ["left", "would leave", "was leaving", "had left"], ans: "A", trans: "麗塔一講完電話，就離開房間了。" },
+      { id: '2-16', round: 2, num: 16, q: "Marvin didn't expect that Sharon would be so angry. He regretted that he ______ such rude words to her.", opts: ["says", "has said", "said", "had said"], ans: "D", trans: "馬文沒料到莎朗會這麼生氣。他後悔對她說了粗魯的話。" },
+      { id: '2-17', round: 2, num: 17, q: "I ______ TV when he came home.", opts: ["have watched", "am watching", "watched", "was watching"], ans: "D", trans: "當他回到家時，我正在看電視。" },
+      { id: '2-18', round: 2, num: 18, q: "I ______ at this time tomorrow morning.", opts: ["will jog", "jog", "will jogging", "will be jogging."], ans: "D", trans: "明天早上的此時我將會正在慢跑。" },
+      { id: '2-19', round: 2, num: 19, q: "When I arrived at the airport, the plane ______.", opts: ["has taken off", "took off", "had taken off", "had been taken off"], ans: "C", trans: "當我到機場的時候，飛機已經起飛了。" },
+      { id: '2-20', round: 2, num: 20, q: "By next June, we ______ the project.", opts: ["will finish", "will have finished", "will be finishing", "will be finished"], ans: "B", trans: "到明年六月時，我們將已完成計畫。" },
+      // 第 3 回
+      { id: '3-1', round: 3, num: 1, q: "______ careful! The chair ______.", opts: ["Please; is breaking", "Be; is broken", "Be; has broken", "Be; has been breaking"], ans: "B", trans: "請小心！這椅子壞了。" },
+      { id: '3-2', round: 3, num: 2, q: "Everybody believes his words. Therefore, he ______ to be honest.", opts: ["believes", "has believed", "is believing", "is believed"], ans: "D", trans: "大家相信他說的話。因此，他被認為是誠實的。" },
+      { id: '3-3', round: 3, num: 3, q: "The workers have worked on that house for two years. When will the house ______ anyway?", opts: ["finish", "be finished", "be finishing", "have finishing"], ans: "B", trans: "工人已經做了兩年了，這房子何時將會完成？" },
+      { id: '3-4', round: 3, num: 4, q: "Sophia is a famous writer. There are at least ten books which ______ by her up to this year.", opts: ["have written", "are writing", "have been writing", "have been written"], ans: "D", trans: "蘇菲亞是個有名的作家。直至今年，至少有十本她寫的書。" },
+      { id: '3-5', round: 3, num: 5, q: "John: When will we have the final exam? Stella: It ______ in mid June.", opts: ["will be held", "will be holding", "will hold", "will be taken place"], ans: "A", trans: "約翰：我們何時考期末考？ 史黛拉：它將在六月中舉行。" },
+      { id: '3-6', round: 3, num: 6, q: "Look at your messy desk! It's ______ books and magazines! How can you find any room to do your homework?", opts: ["covering", "covered with", "covering of", "covered by"], ans: "B", trans: "看看這亂七八糟的桌子，都佈滿了書和雜誌，你怎麼找得到空間做你的作業？" },
+      { id: '3-7', round: 3, num: 7, q: "A terrible big fire ______ in the eastern part of the city last month.", opts: ["broke out", "was broken out", "had been broken out", "had broken out"], ans: "A", trans: "上個月，這個城市的東部爆發了一場可怕的火災。" },
+      { id: '3-8', round: 3, num: 8, q: "When you return to Taiwan next time, hopefully, the traffic ______ by then.", opts: ["will improve a lot", "improves very much", "will be much improved", "will be improving quite a lot"], ans: "C", trans: "希望下次你回來台灣時，交通已經改善許多。" },
+      { id: '3-9', round: 3, num: 9, q: "Something is wrong with my car. Could you send it to the garage and have it ______ for me?", opts: ["to repair", "repairing", "repaired", "to be repaired"], ans: "C", trans: "我的車子出了問題。你可以幫我送去修車廠修理嗎？" },
+      { id: '3-10', round: 3, num: 10, q: "Peggy: May I use your bathroom, Cathy? Cathy: Sure. But, do you mind waiting for one more second? It's ______ right now.", opts: ["using by others", "being used", "having used", "had used"], ans: "B", trans: "佩吉：凱西，我可以用你的浴室嗎？ 凱西：當然，不過你介意再等一下嗎？有人正在使用。" },
+      { id: '3-11', round: 3, num: 11, q: "Mary ______ the coffee shop by a friend of mine.", opts: ["is seen enter", "has been seen to enter", "had been seen enter", "was seen to enter"], ans: "D", trans: "Mary 被我的一位朋友看見走進咖啡廳。" },
+      { id: '3-12', round: 3, num: 12, q: "I didn't enjoy having dinner with those guests at all. I was ______ so.", opts: ["made to do", "making doing", "making done", "made doing"], ans: "A", trans: "我一點兒都不喜歡跟那些客人吃飯。我是被迫這麼做的。" },
+      { id: '3-13', round: 3, num: 13, q: "Mom: Don't move the stove, Jenny. I mean, ______.", opts: ["do not let the stove move", "don't let the stove be moving", "let the stove not be moved", "don't be moving the stove"], ans: "C", trans: "媽媽：珍妮，不要移動火爐。我是說，別讓火爐被移動了。" },
+      { id: '3-14', round: 3, num: 14, q: "English ______ all over the world.", opts: ["speaks", "is speaking", "is spoken", "is being spoken"], ans: "C", trans: "全世界都在說英文。" },
+      { id: '3-15', round: 3, num: 15, q: "When they told me that they ______, I ______.", opts: ["divorced; extremely surprised", "had been divorcing; was extremely surprising", "had divorced; had extremely surprised", "had been divorced; was extremely surprised"], ans: "D", trans: "當他們告訴我他們已離婚時，我非常驚訝。" },
+      { id: '3-16', round: 3, num: 16, q: "There are always so many traffic accidents every day. Most traffic accidents ______ because of drunk driving and speeding.", opts: ["happen", "are happened", "have happened", "are happening"], ans: "A", trans: "每天總有很多車禍，大部分的車禍都是因為酒駕和超速。" },
+      { id: '3-17', round: 3, num: 17, q: "Nicole ______ her husband's explanation at all. She was somewhat upset.", opts: ["didn't satisfy about", "wasn't satisfying to", "wasn't satisfied with", "hadn't satisfied in"], ans: "C", trans: "妮可完全不滿意她先生的解釋。她有些生氣。" },
+      { id: '3-18', round: 3, num: 18, q: "選出正確的句子", opts: ["Has the table clean?", "Is the table cleaned?", "Is the table cleaning?", "Has the table cleaned?"], ans: "B", trans: "桌子清理了嗎？" },
+      { id: '3-19', round: 3, num: 19, q: "I ______ learning English.", opts: ["interest in", "am interesting", "interested in", "am interested in"], ans: "D", trans: "我對英文有興趣。" },
+      { id: '3-20', round: 3, num: 20, q: "To see the movie ______ me four hours.", opts: ["was taken", "is cost", "took", "cost"], ans: "C", trans: "看這部電影花了我四小時。" },
+      // 第 4 回
+      { id: '4-1', round: 4, num: 1, q: "We all agree that ______ are men's best friends.", opts: ["a dog", "dog", "dogs", "the dog"], ans: "C", trans: "我們都同意狗是人類最好的朋友。" },
+      { id: '4-2', round: 4, num: 2, q: "I am not the tallest in my family. My ______ very tall.", opts: ["families are all", "family is all", "all family are", "family are all"], ans: "D", trans: "我不是家裡面最高的。我的家人都很高。" },
+      { id: '4-3', round: 4, num: 3, q: "Please make the most of your time. Wasting time ______ wasting life.", opts: ["were", "was", "are", "is"], ans: "D", trans: "請善用你的時間。浪費時間就是浪費生命。" },
+      { id: '4-4', round: 4, num: 4, q: "The number of the students ______ increasing.", opts: ["is", "are", "has", "have"], ans: "A", trans: "學生的數量正在增加。" },
+      { id: '4-5', round: 4, num: 5, q: "Don't sit on that chair. ______ are broken.", opts: ["The chair's leg", "The chairs' leg", "The legs of the chair", "The leg of the chairs"], ans: "C", trans: "不要坐那張椅子。椅子的腳壞掉了。" },
+      { id: '4-6', round: 4, num: 6, q: "______ made from white grapes. It tastes great.", opts: ["This wine is", "These wines are", "These wine are", "This wine are"], ans: "A", trans: "這酒是用白葡萄製成的。嚐起來很棒。" },
+      { id: '4-7', round: 4, num: 7, q: "Thanks to the two ______ from my uncle, I escaped the trouble.", opts: ["advices", "pieces of advices", "advice", "pieces of advice"], ans: "D", trans: "幸虧我叔叔的兩則忠告，讓我免於麻煩。" },
+      { id: '4-8', round: 4, num: 8, q: "Because of the flu, ______ students were absent from school yesterday.", opts: ["hundreds of", "hundreds", "ten hundreds of", "two hundreds"], ans: "A", trans: "因為流感的關係，數百位學生昨天沒有到校。" },
+      { id: '4-9', round: 4, num: 9, q: "The twin sisters are very clever. ______ are my good friends.", opts: ["Both of them", "Both them", "All of them", "They all"], ans: "A", trans: "這對雙胞胎姐妹非常聰明。她們都是我的好朋友。" },
+      { id: '4-10', round: 4, num: 10, q: "George Brown is ______. He paints well and also writes great novels.", opts: ["painter and writer", "a painter and writer", "a painter and a writer", "writer and novelist"], ans: "B", trans: "喬治布朗是一位畫家兼作家。他畫得很棒而且很會寫小說。" },
+      { id: '4-11', round: 4, num: 11, q: "I know Wendy very well. She is ______.", opts: ["a close friend of mine", "my a close friend", "one of my close friend", "a mine close friend"], ans: "A", trans: "我很了解 Wendy。她是我其中一位親密好友。" },
+      { id: '4-12', round: 4, num: 12, q: "Look! There are beautiful ______ on the ground.", opts: ["fallen leaf", "a fallen leaf", "fallen leaves", "fallen leafs"], ans: "C", trans: "看！地上有好多落葉。" },
+      { id: '4-13', round: 4, num: 13, q: "This is an international village. ______, such as French, Japanese, German and Chinese, live in this village.", opts: ["Many people", "Many peoples", "A lot people", "Lots people"], ans: "B", trans: "這是一個國際村。有很多民族如法國人、日本人、德國人和中國人都住在這個村莊。" },
+      { id: '4-14', round: 4, num: 14, q: "I don't think it's appropriate to have such a game. ______ is too long and tiring for ten-year-old kids.", opts: ["A two-mile race", "Two-mile's-race", "Two mile race", "Two miles race"], ans: "A", trans: "我覺得舉辦這場比賽並不適合。一場兩英哩的競賽對十歲小孩來說太長也太累了。" },
+      { id: '4-15', round: 4, num: 15, q: "Jackson as well as his two sisters ______ good at English.", opts: ["do", "does", "is", "are"], ans: "C", trans: "傑克森和他的兩個姐姐都很擅長英文。" },
+      { id: '4-16', round: 4, num: 16, q: "What he just said ______ not true. You have to believe me.", opts: ["was", "were", "is", "are"], ans: "C", trans: "他剛剛說的都不是真的。你必須相信我。" },
+      { id: '4-17', round: 4, num: 17, q: "There ______ in this house. Each of you could have your own room.", opts: ["are enough rooms", "are enough room", "is a lot of rooms", "are much room"], ans: "A", trans: "這房子有足夠的房間。你們每一個人都可以擁有自己的房間。" },
+      { id: '4-18', round: 4, num: 18, q: "When I was in the market place last Sunday morning, ______ was doing their shopping.", opts: ["many a woman", "many woman", "many a women", "quite a woman"], ans: "A", trans: "上星期天早上我在市場的時候，很多婦人都在購物。" },
+      { id: '4-19', round: 4, num: 19, q: "Neither Jason nor I ______ going to move out.", opts: ["is", "am", "are", "were"], ans: "B", trans: "傑森和我都不要搬出去。" },
+      { id: '4-20', round: 4, num: 20, q: "A number of girls ______ in the playground.", opts: ["is playing", "are played", "is played", "are playing"], ans: "D", trans: "一些女孩在操場玩耍。" },
+      // 第 5 回
+      { id: '5-1', round: 5, num: 1, q: "The baseball game will be held at 3:30 p.m. today. But if it ______ this afternoon, we'll have to call off the game.", opts: ["rains", "will rain", "is going to rain", "would rain"], ans: "A", trans: "棒球比賽將在今天下午三點三十分舉行。但是如果下午下雨的話，我們會取消這場比賽。" },
+      { id: '5-2', round: 5, num: 2, q: "Nobody knows whether Michelle will go or not. If she really ______, we will be very happy.", opts: ["will go", "is going", "does", "will do"], ans: "C", trans: "沒人知道蜜雪兒是否會去，如果她真的去的話，我們將會非常高興。" },
+      { id: '5-3', round: 5, num: 3, q: "If I ______ the answer, I would certainly help you with the message.", opts: ["know", "knew", "would know", "had known"], ans: "B", trans: "如果我知道答案的話，我一定會告訴你。" },
+      { id: '5-4', round: 5, num: 4, q: "What can I do now? If Mom ______ here, she would help me with this troublesome problem.", opts: ["is", "would be", "was", "were"], ans: "D", trans: "我現在該怎麼辦？如果媽媽在這裡的話，她會協助我處理這麻煩的問題。" },
+      { id: '5-5', round: 5, num: 5, q: "Since it's raining so hard, why don't you stay here for a little longer? If it ______ raining now, I would go with you.", opts: ["isn't", "is", "were", "weren't"], ans: "D", trans: "既然雨下得這麼大，你何不在這裡多待一會兒？如果現在沒有下雨的話，我會跟你一起去的。" },
+      { id: '5-6', round: 5, num: 6, q: "If you ______ your passport during your trip abroad, you must call the police right away.", opts: ["will lose", "should lose", "have lost", "shall lose"], ans: "B", trans: "萬一你在國外旅行時搞丟護照的話，你一定要立刻通知警方。" },
+      { id: '5-7', round: 5, num: 7, q: "If the sun ______ rise in the west, I ______ not marry a man like him.", opts: ["should; will", "would; should", "was about to; could", "were to; would"], ans: "D", trans: "就算太陽從西邊出來，我也不會嫁給像他那樣的男人。" },
+      { id: '5-8', round: 5, num: 8, q: "______ you lent me the money yesterday, I would ______ a birthday gift for her.", opts: ["If; bought", "Were; buy", "Had; have bought", "Have; had bought"], ans: "C", trans: "假如你昨天借我錢的話，我就會買生日禮物給她了。" },
+      { id: '5-9', round: 5, num: 9, q: "If I had known what he was thinking, I ______ able to help him.", opts: ["could be", "would have been", "would be", "should be"], ans: "B", trans: "假如我當時知道他在想什麼的話，我就能夠幫助他了。" },
+      { id: '5-10', round: 5, num: 10, q: "It's a great pity that my mother can't share my success with me. How I wish she ______ here.", opts: ["be", "were", "had been", "has been"], ans: "B", trans: "真可惜我媽媽不能與我分享我的成功。我多希望她在這裡。" },
+      { id: '5-11', round: 5, num: 11, q: "The man kept talking about Germany for almost an hour; it seemed as if he ______ there.", opts: ["were", "would be", "had been", "would have been"], ans: "C", trans: "那個人一直在談論德國幾乎一個小時了；似乎彷彿他曾經待過那裡。" },
+      { id: '5-12', round: 5, num: 12, q: "Helen: What happened, Tom? Are you all right? Tom: I'm fine. I'm just tired. Helen: But you look as if you ______ sick.", opts: ["would be", "were getting", "were", "had been"], ans: "C", trans: "海倫：湯姆，你怎麼了？你還好嗎？　湯姆：我很好，我只是累了。　海倫：但是你看起來好像生病了。" },
+      { id: '5-13', round: 5, num: 13, q: "I am very sorry that I couldn't offer my help in time. How I wish I ______ here before you did that yesterday.", opts: ["was able to be", "were about to be", "should have been", "could have arrived"], ans: "D", trans: "我很抱歉我沒辦法及時給你幫助。我多希望，你昨天做那件事之前，我能在場。" },
+      { id: '5-14', round: 5, num: 14, q: "How I wish I ______ time fooling around when I was young.", opts: ["had not wasted", "haven't wasted", "didn't waste", "weren't wasting"], ans: "A", trans: "我多希望，我年輕時沒有浪費時間鬼混。" },
+      { id: '5-15', round: 5, num: 15, q: "If he should come late, ______ him to wait for a moment.", opts: ["telling", "I told", "you told", "tell"], ans: "D", trans: "萬一他遲到的話，告訴他等一下。" },
+      { id: '5-16', round: 5, num: 16, q: "What ______ you do if you won the lottery?", opts: ["will", "shall", "had", "would"], ans: "D", trans: "假如你中樂透的話，你會怎麼做？" },
+      { id: '5-17', round: 5, num: 17, q: "______ I old enough, I could decide my own life.", opts: ["If", "Am", "Had been", "Were"], ans: "D", trans: "如果我年紀夠大的話，我就可以決定我自己的人生。" },
+      { id: '5-18', round: 5, num: 18, q: "I didn't know Peter's address. If I ______ it, I ______ mailed this letter.", opts: ["have known; would", "knew; could", "had known; could have", "were to know; would"], ans: "C", trans: "我當時並不知道 Peter 的住址。假如我知道的話，我當時就可以寄這封信給他了。" },
+      { id: '5-19', round: 5, num: 19, q: "I don't have money. If I ______ it, I ______ the house.", opts: ["have; can buy", "had had; would have bought", "had; could have bought", "had; would buy"], ans: "D", trans: "我沒有錢。如果我有的話，我就會買這棟房子。" },
+      { id: '5-20', round: 5, num: 20, q: "______ my boss come back, tell me immediately.", opts: ["Were", "Should", "If", "Had"], ans: "B", trans: "萬一我老闆回來的話，立刻告訴我。" },
+      // 第 6 回
+      { id: '6-1', round: 6, num: 1, q: "May I take a look at that picture again? I want ______ it more carefully.", opts: ["see", "to see", "seeing", "seen"], ans: "B", trans: "我可以再看一次那張照片嗎？我想要看得更仔細一些。" },
+      { id: '6-2', round: 6, num: 2, q: "Adam: Do you want to stay here watching TV while I go out for some exercise? Betty: Well, I hope ______ out with you.", opts: ["go", "going", "to go", "gone"], ans: "C", trans: "亞當：我出去運動的時候，你想要待在這看電視嗎？ 貝蒂：嗯，我希望可以跟你出去。" },
+      { id: '6-3', round: 6, num: 3, q: "It's very important ______ on time, especially in the business world.", opts: ["you are", "to be", "be", "to have been"], ans: "B", trans: "守時是很重要的，尤其是在商場。" },
+      { id: '6-4', round: 6, num: 4, q: "He made it a rule ______ exercise every morning, for the purpose ______ his own health.", opts: ["to take; of improving", "taking; improving", "to take; improving", "taking; to improve"], ans: "A", trans: "為了改善他的健康，他習慣每天早上運動。" },
+      { id: '6-5', round: 6, num: 5, q: "Jean was so shy that anyone had hardly heard her sing. However, she was once heard ______ a beautiful love song by some of my friends. She had a sweet voice.", opts: ["to sing", "sing", "singing", "sung"], ans: "A", trans: "珍很害羞以致於幾乎沒人聽過她唱歌。然而，有一次她被我的一些朋友聽到唱了一首美妙的情歌。她的歌聲甜美。" },
+      { id: '6-6', round: 6, num: 6, q: "You shouldn't ask him to solve such a difficult problem. He is too young ______ it.", opts: ["answer", "answering", "to answer", "to have to answer"], ans: "C", trans: "你不應該叫他解決這麼難的問題。他年紀太輕沒辦法解決。" },
+      { id: '6-7', round: 6, num: 7, q: "We didn't know how to do the research, so we had to wait for our teacher's direction. She would tell us ______ as the first step.", opts: ["where to start", "start from where", "to start what", "how is starting"], ans: "A", trans: "我們不知道如何做研究，所以我們必須等老師的指示。她會告訴我們第一步從哪開始。" },
+      { id: '6-8', round: 6, num: 8, q: "The mother warned the child ______ the hot pot. However, the naughty boy didn't listen to his mother, and got burned as a result.", opts: ["to touch", "to not touch", "don't touch", "not to touch"], ans: "D", trans: "媽媽警告小孩不要碰熱茶壺，但是調皮的男孩不聽他媽媽的話，因此燙傷了。" },
+      { id: '6-9', round: 6, num: 9, q: "Music is so important to me. I enjoy ______ to classical music while I'm working.", opts: ["to listen", "listening", "listen", "listened"], ans: "B", trans: "音樂對我來說很重要，我喜歡在工作的時候聽古典樂。" },
+      { id: '6-10', round: 6, num: 10, q: "I promise I will quit ______ by the end of this month.", opts: ["smoke", "to smoke", "smoking", "to smoking"], ans: "C", trans: "我保證我會在月底前戒菸。" },
+      { id: '6-11', round: 6, num: 11, q: "Camilla: When can we meet again? Barbara: I guess I will return to Taiwan again before May. Camilla: Great. I'll be looking forward ______ you then.", opts: ["see", "to see", "to seeing", "seeing"], ans: "C", trans: "卡蜜拉：我們什麼時候可以再見面？ 芭芭拉：我想我在五月之前會再回來台灣。卡蜜拉：很好，我期待到時與你見面。" },
+      { id: '6-12', round: 6, num: 12, q: "When dinner was ready, my brother Jack was playing clay with Tom. Mother called Jack to stop ______ his hands.", opts: ["washing", "to wash", "wash", "having washed"], ans: "B", trans: "當晚餐準備好的時候，我弟弟傑克還在跟湯姆玩黏土。媽媽叫傑克停下來去洗手。" },
+      { id: '6-13', round: 6, num: 13, q: "Grace: When are you leaving, anyway? I've been waiting for you for quite a while. Doris: I know. I'm sorry to keep you ______. I'll be ready soon.", opts: ["await", "to wait", "wait", "waiting"], ans: "D", trans: "葛莉絲：你到底什麼時候離開？我一直等你好一段時間了。 朵莉絲：我知道，我很抱歉讓你等，我很快就好了。" },
+      { id: '6-14', round: 6, num: 14, q: "My next-door neighbor is an old gentleman. He always speaks softly, trying to avoid ______ any unpleasant noises.", opts: ["to make", "making", "to have made", "to be made"], ans: "B", trans: "我隔壁的鄰居是一位年紀大的紳士，他總是溫和地說話，試著避免發出任何令人不悅的噪音。" },
+      { id: '6-15', round: 6, num: 15, q: "Bob: Didn't you say that you were going on a diet? Steve: You are right, but I can't help ______.", opts: ["always eat", "to have it", "to eat so much", "eating"], ans: "D", trans: "鮑伯：你不是說你在節食嗎？ 史帝夫：沒錯，可是我就是忍不住一直吃。" },
+      { id: '6-16', round: 6, num: 16, q: "I remember ______ him that you won't go to the party by telephone last night. Perhaps it was he who forgot.", opts: ["to tell", "telling", "say to", "speak to"], ans: "B", trans: "我記得我昨天晚上在電話中有跟他說你不會參加派對，也許是他忘記了。" },
+      { id: '6-17', round: 6, num: 17, q: "I forgot ______ the picture in my wallet last night, so I didn't bring it this morning.", opts: ["putting", "to put", "put", "to have put"], ans: "B", trans: "我昨天晚上忘記把照片放進我的皮夾了，所以今天早上我沒有帶來。" },
+      { id: '6-18', round: 6, num: 18, q: "Mandy is busy ______ her report. The report is due today.", opts: ["typing", "to type", "to write", "to be writing"], ans: "A", trans: "曼蒂忙著打她的報告。今天是繳交的日子。" },
+      { id: '6-19', round: 6, num: 19, q: "I used ______ mountains when I was younger, but now I am no longer used ______ mountains for exercise.", opts: ["to climb; to climb", "to climb; to climbing", "climbing; climbing", "climbing; to climb"], ans: "B", trans: "我以前年輕時會爬山，但是現在我不再以爬山當作運動了。" },
+      { id: '6-20', round: 6, num: 20, q: "Mike: Why are you standing here? Do you have any trouble ______ your house? Shirly: Yes. I forgot ______ my key.", opts: ["to enter; to bring", "to enter; bringing", "entering; to bring", "entering; bringing"], ans: "C", trans: "麥可：你為什麼站在這裡？你進入你家有困難嗎？ 雪莉：是的，我忘記帶鑰匙了。" }
     ];
 
     const ENG_STORAGE_KEY = 'english_grammar_quiz_v1';
