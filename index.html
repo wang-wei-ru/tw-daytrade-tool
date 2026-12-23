@@ -1,113 +1,146 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>遙控無人機專業操作證學科測驗刷題</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>整合式刷題神器｜遙控無人機 & 英文文法</title>
+  <!-- 引入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 設定 Tailwind 自訂色票與字體 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slatebg: '#F4F6F9',
+            navy: {
+              600: '#3B5673',
+              700: '#2C4259',
+              800: '#1E2F40',
+              900: '#15222E',
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- 引入 Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    html, body {
       background-color: #f4f7f6;
       color: #1f2937;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    body.theme-english {
+      background-color: #F4F6F9;
+      color: #1E293B;
     }
     .option-card {
       transition: all 0.15s ease-in-out;
     }
-    .option-card:active {
+    .option-card:active:not(:disabled) {
       transform: scale(0.985);
     }
     .fade-in {
-      animation: fadeIn 0.2s ease-out;
+      animation: fadeIn 0.22s ease-out forwards;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    /* 隱藏捲軸但保持可捲動 */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .progress-fill {
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="font-sans min-h-screen flex flex-col">
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+  <!-- ==================== 頂部固定導覽列 ==================== -->
+  <header id="appHeader" class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-colors duration-200">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- 左側：返回首頁 + 標題 -->
       <div class="flex items-center gap-2 min-w-0">
-        <button id="btnHome" class="hidden p-2 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 active:bg-slate-200" title="回首頁">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        <button id="btnHome" onclick="handleHeaderBack()" class="hidden p-2 -ml-2 rounded-xl hover:bg-black/5 active:bg-black/10 transition" title="回首頁">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </button>
-        <div class="truncate">
-          <h1 id="headerTitle" class="text-base sm:text-lg font-bold text-slate-800 truncate">遙控無人機專業操作證</h1>
-          <p id="headerSubtitle" class="text-xs text-slate-500 truncate">學科測驗題庫 (114.05.28 更新)</p>
+        <div class="truncate cursor-pointer" onclick="handleHeaderBack()">
+          <h1 id="headerTitle" class="text-base sm:text-lg font-bold truncate">整合式刷題神器</h1>
+          <p id="headerSubtitle" class="text-xs opacity-75 truncate">請選擇練習題庫</p>
         </div>
       </div>
 
-      <!-- 右側快捷工具（語音、自動跳題） -->
-      <div id="quizTools" class="hidden flex items-center gap-1.5 shrink-0">
-        <button id="btnTTS" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-1 text-xs font-medium" title="語音導讀開關">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/></svg>
-          <span class="hidden sm:inline" id="ttsLabel">語音</span>
-        </button>
-        <button id="btnAutoNext" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-1 text-xs font-medium" title="答對自動跳下一題">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
-          <span class="hidden sm:inline" id="autoNextLabel">自動</span>
+      <!-- 右側：快捷工具 + 固定「切換題庫」按鈕 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- 無人機專屬快捷工具（語音、自動跳題） -->
+        <div id="droneQuizTools" class="hidden flex items-center gap-1.5">
+          <button id="btnTTS" onclick="toggleDroneTTS()" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-1 text-xs font-medium" title="語音導讀開關">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M11 5L6 9H2v6h4l5 4V5z"/></svg>
+            <span class="hidden sm:inline">語音</span>
+          </button>
+          <button id="btnAutoNext" onclick="toggleDroneAutoNext()" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center gap-1 text-xs font-medium" title="答對自動跳下一題">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+            <span class="hidden sm:inline">自動</span>
+          </button>
+        </div>
+
+        <!-- 固定：切換題庫按鈕 -->
+        <button id="btnSwitchSubject" onclick="openSubjectModal()" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <span>切換題庫</span>
         </button>
       </div>
     </div>
 
-    <!-- 刷題頂部進度條與統計 -->
-    <div id="statsBar" class="hidden bg-slate-50 border-t border-slate-200">
+    <!-- 無人機刷題頂部進度條與統計 -->
+    <div id="droneStatsBar" class="hidden bg-slate-50 border-t border-slate-200">
       <div class="max-w-3xl mx-auto px-4 py-2">
         <div class="flex items-center justify-between text-xs font-medium text-slate-600 mb-1.5">
-          <span id="statProgress">進度 0 / 0</span>
+          <span id="dStatProgress">進度 0 / 0</span>
           <div class="flex items-center gap-3">
-            <span class="text-emerald-600">對 <strong id="statCorrect">0</strong></span>
-            <span class="text-rose-600">錯 <strong id="statWrong">0</strong></span>
-            <span class="text-teal-700">正確率 <strong id="statAcc">0%</strong></span>
+            <span class="text-emerald-600">對 <strong id="dStatCorrect">0</strong></span>
+            <span class="text-rose-600">錯 <strong id="dStatWrong">0</strong></span>
+            <span class="text-teal-700">正確率 <strong id="dStatAcc">0%</strong></span>
           </div>
         </div>
         <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-          <div id="progressFill" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+          <div id="dProgressFill" class="h-full bg-teal-600 progress-fill" style="width: 0%"></div>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- 主內容區 -->
+  <!-- ==================== 主內容區 ==================== -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-24">
 
-    <!-- ==================== 首頁視圖 ==================== -->
-    <section id="viewHome" class="fade-in space-y-5">
-      <!-- 歡迎與總覽卡片 -->
+    <!-- ==================== [無人機] 首頁視圖 ==================== -->
+    <section id="droneHomeView" class="hidden fade-in space-y-5">
       <div class="bg-gradient-to-br from-teal-700 to-emerald-600 rounded-3xl p-5 sm:p-6 text-white shadow-md">
         <div class="flex items-start justify-between gap-4">
           <div>
             <h2 class="text-xl sm:text-2xl font-bold mb-1">專業操作證學科測驗</h2>
             <p class="text-teal-100 text-sm">完整收錄四大章節官方題庫，支援離線刷題與自動存檔</p>
           </div>
-          <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold shrink-0" id="totalCountBadge">載入中...</span>
+          <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold shrink-0" id="dTotalCountBadge">載入中...</span>
         </div>
 
         <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/20 text-center">
           <div>
-            <div class="text-2xl font-bold" id="homeAnswered">0</div>
+            <div class="text-2xl font-bold" id="dHomeAnswered">0</div>
             <div class="text-xs text-teal-100">已練題數</div>
           </div>
           <div>
-            <div class="text-2xl font-bold" id="homeWrong">0</div>
+            <div class="text-2xl font-bold" id="dHomeWrong">0</div>
             <div class="text-xs text-teal-100">錯題本</div>
           </div>
           <div>
-            <div class="text-2xl font-bold" id="homeFav">0</div>
+            <div class="text-2xl font-bold" id="dHomeFav">0</div>
             <div class="text-xs text-teal-100">收藏難題</div>
           </div>
         </div>
@@ -118,11 +151,11 @@
         <div class="flex items-center gap-2">
           <span class="text-sm font-semibold text-slate-700">出題順序：</span>
           <div class="inline-flex bg-slate-100 p-1 rounded-xl">
-            <button id="orderSeq" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">順序刷題</button>
-            <button id="orderRand" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">隨機洗牌</button>
+            <button id="dOrderSeq" onclick="setDroneOrder('seq')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">順序刷題</button>
+            <button id="dOrderRand" onclick="setDroneOrder('rand')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">隨機洗牌</button>
           </div>
         </div>
-        <button id="btnResetAll" class="text-xs text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl font-medium border border-rose-200 transition">
+        <button onclick="confirmDroneReset()" class="text-xs text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-xl font-medium border border-rose-200 transition">
           重置所有進度
         </button>
       </div>
@@ -130,14 +163,14 @@
       <!-- 四大章節選擇 -->
       <div class="space-y-3">
         <h3 class="text-sm font-bold text-slate-500 px-1 uppercase tracking-wider">選擇章節開始練習</h3>
-        <div id="chapterList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="dChapterList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
 
-      <!-- 進階模式（全部綜合、錯題本、收藏夾、模擬測驗） -->
+      <!-- 特殊練習與測驗模式 -->
       <div class="space-y-3">
         <h3 class="text-sm font-bold text-slate-500 px-1 uppercase tracking-wider">特殊練習與測驗模式</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button onclick="startMode('all')" class="bg-white hover:border-teal-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
+          <button onclick="startDroneMode('all')" class="bg-white hover:border-teal-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
             <div>
               <div class="font-bold text-slate-800">全部綜合練習</div>
               <div class="text-xs text-slate-500 mt-0.5">混合四大章節所有題目</div>
@@ -145,23 +178,23 @@
             <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold">全</span>
           </button>
 
-          <button onclick="startMode('wrong')" class="bg-white hover:border-rose-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
+          <button onclick="startDroneMode('wrong')" class="bg-white hover:border-rose-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
             <div>
               <div class="font-bold text-slate-800">錯題本復習</div>
-              <div class="text-xs text-slate-500 mt-0.5">目前共有 <span id="cardWrongCount" class="font-bold text-rose-600">0</span> 題待加強</div>
+              <div class="text-xs text-slate-500 mt-0.5">目前共有 <span id="dCardWrongCount" class="font-bold text-rose-600">0</span> 題待加強</div>
             </div>
             <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">錯</span>
           </button>
 
-          <button onclick="startMode('fav')" class="bg-white hover:border-amber-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
+          <button onclick="startDroneMode('fav')" class="bg-white hover:border-amber-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
             <div>
               <div class="font-bold text-slate-800">我的收藏夾</div>
-              <div class="text-xs text-slate-500 mt-0.5">已標記 <span id="cardFavCount" class="font-bold text-amber-600">0</span> 題難題</div>
+              <div class="text-xs text-slate-500 mt-0.5">已標記 <span id="dCardFavCount" class="font-bold text-amber-600">0</span> 題難題</div>
             </div>
             <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">★</span>
           </button>
 
-          <button onclick="openExamModal()" class="bg-white hover:border-indigo-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
+          <button onclick="openDroneExamModal()" class="bg-white hover:border-indigo-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex items-center justify-between">
             <div>
               <div class="font-bold text-slate-800">模擬測驗模式</div>
               <div class="text-xs text-slate-500 mt-0.5">隨機抽題，交卷後統一計分檢討</div>
@@ -173,123 +206,438 @@
 
       <footer class="text-center text-xs text-slate-400 pt-2">
         資料來源：交通部民用航空局《遙控無人機專業操作證學科測驗題庫 (1140528更新)》<br>
-        桌面版支援快捷鍵：A/B/C/D 或 1/2/3/4 作答，Enter/→ 下一題
+        桌面版支援快捷鍵：A/B/C/D 或 1/2/3/4 作答，Enter/→ 下一題，← 上一題
       </footer>
     </section>
 
-    <!-- ==================== 刷題視圖 ==================== -->
-    <section id="viewQuiz" class="hidden fade-in space-y-4">
+    <!-- ==================== [無人機] 刷題視圖 ==================== -->
+    <section id="droneQuizView" class="hidden fade-in space-y-4">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200">
-        <!-- 題號、章節標籤與收藏按鈕 -->
         <div class="flex items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2 flex-wrap">
-            <span id="qBadge" class="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-1 rounded-lg">第 1 題</span>
-            <span id="qChapterTag" class="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-1 rounded-lg">第一章</span>
+            <span id="dQBadge" class="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-1 rounded-lg">第 1 題</span>
+            <span id="dQChapterTag" class="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-1 rounded-lg">第一章</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnSpeakNow" class="p-2 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition" title="朗讀本題">
+            <button onclick="speakCurrentDroneQ()" class="p-2 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition" title="朗讀本題">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M11 5L6 9H2v6h4l5 4V5z"/></svg>
             </button>
-            <button id="btnFav" class="p-2 rounded-xl text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition" title="收藏/標記難題">
-              <svg id="favIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+            <button id="dBtnFav" onclick="toggleDroneFav()" class="p-2 rounded-xl text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition" title="收藏/標記難題">
+              <svg id="dFavIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
             </button>
           </div>
         </div>
 
-        <!-- 題目文字 -->
-        <div id="qText" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed mb-6">
-          題目載入中...
-        </div>
+        <div id="dQText" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed mb-6">題目載入中...</div>
+        <div id="dOptionsContainer" class="space-y-3"></div>
 
-        <!-- 選項列表 -->
-        <div id="optionsContainer" class="space-y-3"></div>
-
-        <!-- 作答回饋區（僅練習模式） -->
-        <div id="feedbackBox" class="hidden mt-5 p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-2">
-          <div id="feedbackText"></div>
-          <button id="btnRemoveWrong" class="hidden px-3 py-1.5 bg-white border border-emerald-300 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-50">
+        <div id="dFeedbackBox" class="hidden mt-5 p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-2">
+          <div id="dFeedbackText"></div>
+          <button id="dBtnRemoveWrong" class="hidden px-3 py-1.5 bg-white border border-emerald-300 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-50">
             移出錯題本
           </button>
         </div>
       </div>
 
-      <!-- 底部操作列 -->
+      <!-- 底部固定操作列（無人機） -->
       <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3 z-20">
         <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-          <button id="btnPrev" class="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 flex items-center gap-1">
+          <button id="dBtnPrev" onclick="dronePrevQuestion()" class="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 flex items-center gap-1">
             ← 上一題
           </button>
-          <button id="btnSubmitExam" class="hidden px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm">
+          <button id="dBtnSubmitExam" onclick="submitDroneExam()" class="hidden px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm">
             交卷計分
           </button>
-          <button id="btnNext" class="flex-1 sm:flex-none sm:min-w-[140px] px-5 py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 active:bg-teal-800 shadow-sm flex items-center justify-center gap-1">
+          <button id="dBtnNext" onclick="droneNextQuestion()" class="flex-1 sm:flex-none sm:min-w-[140px] px-5 py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 active:bg-teal-800 shadow-sm flex items-center justify-center gap-1">
             下一題 →
           </button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 模擬測驗結果視圖 ==================== -->
-    <section id="viewResult" class="hidden fade-in space-y-5">
+    <!-- ==================== [無人機] 模擬測驗結果視圖 ==================== -->
+    <section id="droneResultView" class="hidden fade-in space-y-5">
       <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center">
-        <div id="resultScoreCircle" class="w-28 h-28 mx-auto rounded-full flex flex-col items-center justify-center border-8 mb-4">
-          <span id="resultScore" class="text-3xl font-extrabold">0</span>
+        <div id="dResultScoreCircle" class="w-28 h-28 mx-auto rounded-full flex flex-col items-center justify-center border-8 mb-4">
+          <span id="dResultScore" class="text-3xl font-extrabold">0</span>
           <span class="text-xs font-medium text-slate-500">總分</span>
         </div>
-        <h2 id="resultTitle" class="text-xl font-bold text-slate-800">測驗完成！</h2>
-        <p id="resultDesc" class="text-sm text-slate-500 mt-1"></p>
+        <h2 id="dResultTitle" class="text-xl font-bold text-slate-800">測驗完成！</h2>
+        <p id="dResultDesc" class="text-sm text-slate-500 mt-1"></p>
 
         <div class="flex flex-wrap justify-center gap-3 mt-5">
-          <button onclick="goHome()" class="px-5 py-2.5 rounded-2xl border border-slate-200 font-semibold text-sm text-slate-700 hover:bg-slate-50">回首頁</button>
-          <button onclick="openExamModal()" class="px-5 py-2.5 rounded-2xl bg-teal-600 font-semibold text-sm text-white hover:bg-teal-700">再考一次</button>
+          <button onclick="renderDroneHome()" class="px-5 py-2.5 rounded-2xl border border-slate-200 font-semibold text-sm text-slate-700 hover:bg-slate-50">回無人機首頁</button>
+          <button onclick="openDroneExamModal()" class="px-5 py-2.5 rounded-2xl bg-teal-600 font-semibold text-sm text-white hover:bg-teal-700">再考一次</button>
         </div>
       </div>
 
       <div class="space-y-3">
         <h3 class="text-sm font-bold text-slate-600 px-1">錯題檢討列表</h3>
-        <div id="resultReviewList" class="space-y-3"></div>
+        <div id="dResultReviewList" class="space-y-3"></div>
       </div>
     </section>
+
+    <!-- ==================== [英文文法] 首頁視圖 ==================== -->
+    <section id="engHomeView" class="hidden max-w-xl mx-auto space-y-5 fade-in">
+      <!-- 學習總覽卡片 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">學習統計總覽</h2>
+          <button onclick="confirmEngReset()" class="text-xs text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded-md hover:bg-rose-50 transition">
+            清除紀錄 / 重設
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <div id="eStatAnswered" class="text-2xl font-bold text-navy-800">0/120</div>
+            <div class="text-xs text-slate-500 mt-0.5">已作答題數</div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-100">
+            <div id="eStatCorrectRate" class="text-2xl font-bold text-emerald-700">0%</div>
+            <div class="text-xs text-emerald-700/80 mt-0.5">整體正確率</div>
+          </div>
+          <div class="bg-rose-50/70 rounded-xl p-3 border border-rose-100">
+            <div id="eStatWrongCount" class="text-2xl font-bold text-rose-600">0</div>
+            <div class="text-xs text-rose-600/80 mt-0.5">待重練錯題</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 刷題設定卡片 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">刷題設定</h2>
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-medium text-slate-800 text-sm sm:text-base">隨機出題順序</div>
+            <div class="text-xs text-slate-500">使用 Fisher-Yates 洗牌（選項固定 A-D 不變）</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="eToggleShuffle" class="sr-only peer" checked onchange="saveEngSettings()">
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy-700"></div>
+          </label>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-medium text-slate-800 text-sm sm:text-base">作答前顯示中文翻譯</div>
+            <div class="text-xs text-slate-500">關閉時將於作答後自動顯示翻譯</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="eToggleTranslation" class="sr-only peer" onchange="saveEngSettings()">
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-navy-700"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 特殊模式按鈕 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="startEngQuiz('all')" class="bg-navy-800 hover:bg-navy-900 active:scale-[0.99] text-white rounded-2xl p-4 shadow-sm text-left transition flex items-center justify-between">
+          <div>
+            <div class="font-bold text-base">全部一輪全刷</div>
+            <div class="text-xs text-slate-300 mt-1">完整收錄 6 回共 120 題</div>
+          </div>
+          <span class="text-2xl opacity-90">🚀</span>
+        </button>
+
+        <button onclick="startEngQuiz('wrong')" id="eBtnWrongMode" class="bg-white hover:bg-rose-50 active:scale-[0.99] text-slate-800 border border-rose-200 rounded-2xl p-4 shadow-sm text-left transition flex items-center justify-between">
+          <div>
+            <div class="font-bold text-base text-rose-600">錯題重練模式</div>
+            <div id="eWrongModeDesc" class="text-xs text-slate-500 mt-1">目前尚無錯題紀錄</div>
+          </div>
+          <span class="text-2xl">🎯</span>
+        </button>
+      </div>
+
+      <!-- 分回練習列表 -->
+      <div class="space-y-2.5">
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">分回練習（每回 20 題）</h2>
+        <div id="eRoundList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== [英文文法] 刷題視圖 ==================== -->
+    <section id="engQuizView" class="hidden max-w-xl mx-auto space-y-4 fade-in">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between text-xs sm:text-sm">
+          <span id="eQuizModeTitle" class="font-bold text-navy-800">第 1 回</span>
+          <div class="flex items-center gap-3 font-medium">
+            <span class="text-emerald-600">對 <b id="eQuizCorrect">0</b></span>
+            <span class="text-rose-500">錯 <b id="eQuizWrong">0</b></span>
+            <span class="text-slate-500"><b id="eQuizProgressText">1 / 20</b></span>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="eQuizProgressBar" class="progress-fill h-full bg-navy-700 rounded-full" style="width: 5%"></div>
+        </div>
+      </div>
+
+      <div id="eQuestionCard" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-5 fade-in">
+        <div class="flex items-center justify-between">
+          <span id="eQuestionMeta" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">第 1 回 · Q1</span>
+          <button onclick="toggleEngSingleTrans()" id="eBtnToggleSingleTrans" class="text-xs font-medium text-navy-700 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition">顯示翻譯</button>
+        </div>
+
+        <div id="eQuestionText" class="text-lg sm:text-xl font-medium text-slate-900 leading-relaxed whitespace-pre-line">Loading...</div>
+
+        <div id="eTranslationBox" class="hidden bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed">翻譯載入中...</div>
+
+        <div id="eOptionsContainer" class="space-y-3 pt-1"></div>
+
+        <div id="eFeedbackBox" class="hidden rounded-xl p-3.5 text-sm font-medium flex items-center gap-2"></div>
+      </div>
+
+      <!-- 底部固定導覽列（英文文法） -->
+      <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 z-20">
+        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <button id="eBtnPrev" onclick="engPrevQuestion()" class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            ← 上一題
+          </button>
+          <button id="eBtnNext" onclick="engNextQuestion()" class="flex-[1.4] py-3 px-4 rounded-xl font-semibold text-sm bg-navy-800 hover:bg-navy-900 text-white transition">
+            下一題 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== [英文文法] 結算視圖 ==================== -->
+    <section id="engResultView" class="hidden max-w-xl mx-auto fade-in">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 text-center space-y-5">
+        <div class="text-5xl">🎉</div>
+        <div>
+          <h2 id="eResultTitle" class="text-xl font-bold text-navy-800">本回練習完成！</h2>
+          <p class="text-sm text-slate-500 mt-1">您的作答紀錄與錯題已自動儲存</p>
+        </div>
+        <div class="grid grid-cols-3 gap-3 py-2">
+          <div class="bg-slate-50 rounded-xl p-3">
+            <div id="eResTotal" class="text-2xl font-bold text-slate-800">20</div>
+            <div class="text-xs text-slate-500">總題數</div>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3">
+            <div id="eResCorrect" class="text-2xl font-bold text-emerald-700">0</div>
+            <div class="text-xs text-emerald-700/80">答對</div>
+          </div>
+          <div class="bg-rose-50 rounded-xl p-3">
+            <div id="eResRate" class="text-2xl font-bold text-rose-600">0%</div>
+            <div class="text-xs text-rose-600/80">正確率</div>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button onclick="startEngQuiz(engSession.mode)" class="flex-1 bg-navy-800 hover:bg-navy-900 text-white font-semibold py-3 rounded-xl transition">再練習一次</button>
+          <button id="eBtnRetryWrongAfter" onclick="startEngQuiz('wrong')" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold py-3 rounded-xl transition hidden">立即重練錯題</button>
+          <button onclick="renderEngHome()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 rounded-xl transition">返回首頁</button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- 模擬測驗設定彈窗 -->
-  <div id="examModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- ==================== 科目分類選擇視窗 (Modal) ==================== -->
+  <div id="subjectModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl fade-in space-y-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-800">選擇練習題庫</h2>
+          <p class="text-sm text-slate-500 mt-0.5">點擊卡片即可切換題庫，各科進度獨立自動儲存</p>
+        </div>
+        <button id="btnCloseSubjectModal" onclick="closeSubjectModal()" class="hidden p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition" title="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4">
+        <!-- 卡片 A：遙控無人機 -->
+        <button onclick="switchSubject('drone')" class="group text-left bg-gradient-to-br from-teal-50 to-emerald-50 hover:from-teal-100/80 hover:to-emerald-100/80 border-2 border-teal-200 hover:border-teal-500 rounded-2xl p-5 transition active:scale-[0.99] shadow-sm">
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">🚁</span>
+              <div>
+                <h3 class="font-bold text-teal-900 text-base sm:text-lg">遙控無人機專業操作證學科測驗</h3>
+                <p class="text-xs text-teal-700/80 mt-0.5">民用航空法・基礎飛行原理・氣象・緊急處置與飛行決策</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-teal-600 text-white px-2.5 py-1 rounded-full shrink-0" id="modalDroneTotal">載入中</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-teal-200/70 flex items-center justify-between text-xs font-medium text-teal-800">
+            <span id="modalDroneProgress">已練習：0 題</span>
+            <span id="modalDroneWrong" class="text-rose-600 font-semibold">待複習錯題：0 題</span>
+          </div>
+        </button>
+
+        <!-- 卡片 B：英文文法 120 題 -->
+        <button onclick="switchSubject('english')" class="group text-left bg-gradient-to-br from-slate-50 to-blue-50/70 hover:from-slate-100 hover:to-blue-100/60 border-2 border-slate-300 hover:border-navy-700 rounded-2xl p-5 transition active:scale-[0.99] shadow-sm">
+          <div class="flex items-start justify-between gap-3 mb-2">
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-2xl bg-navy-800 text-white flex items-center justify-center text-xl shadow-sm shrink-0">📘</span>
+              <div>
+                <h3 class="font-bold text-navy-900 text-base sm:text-lg">英文文法 120 題刷題神器</h3>
+                <p class="text-xs text-slate-600 mt-0.5">第 1～6 回（每回 20 題）・支援中文翻譯與洗牌練習</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-navy-800 text-white px-2.5 py-1 rounded-full shrink-0">120 題</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-medium text-slate-700">
+            <span id="modalEngProgress">已練習：0 / 120 題</span>
+            <span id="modalEngWrong" class="text-rose-600 font-semibold">待複習錯題：0 題</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== [無人機] 模擬測驗設定彈窗 ==================== -->
+  <div id="droneExamModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl fade-in space-y-4">
       <h3 class="text-lg font-bold text-slate-800">模擬測驗設定</h3>
       <p class="text-sm text-slate-500">將從四大章節中隨機抽取題目，作答完畢後一次計算總分並提供錯題檢討。</p>
       <div>
         <label class="block text-sm font-semibold text-slate-700 mb-2">抽題數量</label>
         <div class="grid grid-cols-3 gap-2 mb-3">
-          <button onclick="document.getElementById('examCountInput').value=20" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">20 題</button>
-          <button onclick="document.getElementById('examCountInput').value=40" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">40 題</button>
-          <button onclick="document.getElementById('examCountInput').value=100" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">100 題</button>
+          <button onclick="document.getElementById('dExamCountInput').value=20" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">20 題</button>
+          <button onclick="document.getElementById('dExamCountInput').value=40" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">40 題</button>
+          <button onclick="document.getElementById('dExamCountInput').value=100" class="py-2 rounded-xl border border-slate-200 text-sm font-medium hover:bg-teal-50 hover:border-teal-300">100 題</button>
         </div>
-        <input id="examCountInput" type="number" min="5" max="684" value="40" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+        <input id="dExamCountInput" type="number" min="5" max="684" value="40" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
       </div>
       <div class="flex gap-2 pt-2">
-        <button onclick="closeExamModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">取消</button>
-        <button onclick="startExam()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-700">開始測驗</button>
+        <button onclick="closeDroneExamModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">取消</button>
+        <button onclick="startDroneExam()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-sm font-bold text-white hover:bg-indigo-700">開始測驗</button>
       </div>
     </div>
   </div>
 
-  <!-- 自訂訊息提示 Toast / Confirm Modal（絕不使用 alert/confirm） -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-4 py-2.5 rounded-2xl text-sm font-medium shadow-lg"></div>
-
+  <!-- ==================== 通用自訂確認視窗 & Toast ==================== -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl fade-in space-y-4">
       <h3 id="confirmTitle" class="text-lg font-bold text-slate-800">確認操作</h3>
-      <p id="confirmMsg" class="text-sm text-slate-600"></p>
+      <p id="confirmMsg" class="text-sm text-slate-600 leading-relaxed"></p>
       <div class="flex gap-2 pt-2">
-        <button id="confirmCancel" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">取消</button>
-        <button id="confirmOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-sm font-bold text-white">確定</button>
+        <button id="confirmCancel" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">取消</button>
+        <button id="confirmOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700">確定</button>
       </div>
     </div>
   </div>
 
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white px-4 py-2.5 rounded-2xl text-sm font-medium shadow-lg"></div>
+
   <!-- ==================== 題庫與核心程式 ==================== -->
   <script>
-    const CHAPTER_NAMES = {
+    // =========================================================================
+    // 共用工具函式
+    // =========================================================================
+    const $ = id => document.getElementById(id);
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    let activeSubject = null; // 'drone' | 'english'
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      $('confirmTitle').textContent = title;
+      $('confirmMsg').textContent = msg;
+      $('confirmModal').classList.remove('hidden');
+      $('confirmCancel').onclick = () => $('confirmModal').classList.add('hidden');
+      $('confirmOk').onclick = () => {
+        $('confirmModal').classList.add('hidden');
+        onOk();
+      };
+    }
+
+    function stopSpeak() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // 隱藏所有主視圖
+    function hideAllViews() {
+      ['droneHomeView', 'droneQuizView', 'droneResultView', 'engHomeView', 'engQuizView', 'engResultView'].forEach(id => {
+        $(id).classList.add('hidden');
+      });
+      $('droneQuizTools').classList.add('hidden');
+      $('droneStatsBar').classList.add('hidden');
+      $('btnHome').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 科目分類選擇視窗 (Modal) 與主題切換
+    // =========================================================================
+    function updateModalStats() {
+      // 無人機統計
+      $('modalDroneTotal').textContent = `${DRONE_QUESTIONS.length} 題`;
+      $('modalDroneProgress').textContent = `已練習：${Object.keys(droneState.answered).length} / ${DRONE_QUESTIONS.length} 題`;
+      $('modalDroneWrong').textContent = `待複習錯題：${droneState.wrongIds.length} 題`;
+
+      // 英文文法統計
+      $('modalEngProgress').textContent = `已練習：${Object.keys(engState.history).length} / ${ENG_QUESTIONS.length} 題`;
+      $('modalEngWrong').textContent = `待複習錯題：${engState.wrongIds.length} 題`;
+    }
+
+    function openSubjectModal() {
+      stopSpeak();
+      updateModalStats();
+      $('btnCloseSubjectModal').classList.toggle('hidden', !activeSubject);
+      $('subjectModal').classList.remove('hidden');
+    }
+
+    function closeSubjectModal() {
+      if (!activeSubject) return;
+      $('subjectModal').classList.add('hidden');
+    }
+
+    function applyTheme(subject) {
+      const header = $('appHeader');
+      const btnSwitch = $('btnSwitchSubject');
+      if (subject === 'english') {
+        document.body.classList.add('theme-english');
+        header.className = 'bg-navy-800 text-white border-b border-navy-900 sticky top-0 z-30 shadow-sm transition-colors duration-200';
+        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white border-white/20';
+      } else {
+        document.body.classList.remove('theme-english');
+        header.className = 'bg-white/95 backdrop-blur text-slate-800 border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-colors duration-200';
+        btnSwitch.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200';
+      }
+    }
+
+    function switchSubject(subject) {
+      stopSpeak();
+      clearTimeout(droneSession.autoNextTimer);
+      activeSubject = subject;
+      applyTheme(subject);
+      $('subjectModal').classList.add('hidden');
+
+      if (subject === 'drone') {
+        renderDroneHome();
+      } else {
+        renderEngHome();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleHeaderBack() {
+      stopSpeak();
+      if (activeSubject === 'drone') renderDroneHome();
+      else if (activeSubject === 'english') renderEngHome();
+      else openSubjectModal();
+    }
+
+    // =========================================================================
+    // [題庫 A] 遙控無人機專業操作證學科測驗（完整題庫與原功能）
+    // =========================================================================
+    const DRONE_CHAPTER_NAMES = {
       1: '第一章：民用航空法及相關法規',
       2: '第二章：基礎飛行原理',
       3: '第三章：氣象',
@@ -297,7 +645,7 @@
     };
 
     const CHAPTER_ANSWERS = {
-      1: 'DDCDCCABDDDCABBDA...'.length ? [
+      1: [
         'D','D','C','A','C','A','B','D','D','D','C','D','A','B','B','D','A','B','D','A',
         'A','D','B','C','A','B','C','A','B','C','C','B','A','A','A','C','D','B','A','D',
         'C','B','D','A','C','A','D','A','D','A','B','D','B','B','D','B','A','A','C','D',
@@ -306,7 +654,7 @@
         'C','C','C','C','C','D','B','B','A','A','B','D','B','B','B','B','D','B','D','B',
         'A','B','C','C','B','C','A','D','D','A','B','D','A','C','D','D','C','B','B','A',
         'C','D','C','D','C','C'
-      ] : [],
+      ],
       2: [
         'D','C','D','D','D','A','D','D','B','D','A','B','C','D','D','D','D','B','C','B',
         'D','A','C','A','B','B','C','A','D','A','C','A','C','C','C','A','D','A','C','B',
@@ -338,7 +686,6 @@
       ]
     };
 
-    // 原始題庫純文字（一題一組：題幹 + (A)(B)(C)(D) 四選項），確保 100% 完整且無遺漏
     const RAW_CH1 = `遙控無人機如為不法份子作為犯罪工具或因不當操作而致失控墜落者，可能導致何種後果？
 (A) 造成他人生命財產之損失。
 (B) 危害公共利益。
@@ -2638,8 +2985,8 @@
 (D) 密雲。
 航空氣象觀測員將天空劃分成8等份，若觀測到8/8的天空被雲層遮蓋，該雲量類別稱為下列何者？
 (A) 稀雲。
-(B) 疏雲。
 (C) 裂雲。
+(B) 疏雲。
 (D) 密雲。
 航空例行天氣報告中，雲層之雲底高度單位為下列哪一個？
 (A) 公尺。
@@ -3283,122 +3630,67 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
 (C) 無人機於飛航活動期間，操作人對無人機之處置有最後決定權。
 (D) 如果委託單位願意負責就執行該要求，否則就拒絕該要求。`;
 
-    // 解析純文字題庫為結構化陣列
-    function parseChapter(chNum, rawText) {
+    function parseDroneChapter(chNum, rawText) {
       const lines = rawText.trim().split('\n').map(l => l.trim()).filter(Boolean);
       const ansList = CHAPTER_ANSWERS[chNum];
       const questions = [];
       for (let i = 0; i < lines.length; i += 5) {
         const idx = i / 5;
-        const q = lines[i];
-        const opts = [
-          lines[i+1]?.replace(/^\(A\)\s*/, '') || '',
-          lines[i+2]?.replace(/^\(B\)\s*/, '') || '',
-          lines[i+3]?.replace(/^\(C\)\s*/, '') || '',
-          lines[i+4]?.replace(/^\(D\)\s*/, '') || ''
-        ];
         questions.push({
           id: `${chNum}-${idx + 1}`,
           chapter: chNum,
           num: idx + 1,
-          question: q,
-          options: opts,
+          question: lines[i],
+          options: [
+            lines[i+1]?.replace(/^\(A\)\s*/, '') || '',
+            lines[i+2]?.replace(/^\(B\)\s*/, '') || '',
+            lines[i+3]?.replace(/^\(C\)\s*/, '') || '',
+            lines[i+4]?.replace(/^\(D\)\s*/, '') || ''
+          ],
           answer: ansList[idx] || 'A'
         });
       }
       return questions;
     }
 
-    const ALL_QUESTIONS = [
-      ...parseChapter(1, RAW_CH1),
-      ...parseChapter(2, RAW_CH2),
-      ...parseChapter(3, RAW_CH3),
-      ...parseChapter(4, RAW_CH4)
+    const DRONE_QUESTIONS = [
+      ...parseDroneChapter(1, RAW_CH1),
+      ...parseDroneChapter(2, RAW_CH2),
+      ...parseDroneChapter(3, RAW_CH3),
+      ...parseDroneChapter(4, RAW_CH4)
     ];
+    const DRONE_MAP = Object.fromEntries(DRONE_QUESTIONS.map(q => [q.id, q]));
 
-    const QUESTION_MAP = Object.fromEntries(ALL_QUESTIONS.map(q => [q.id, q]));
-
-    // ==================== 狀態管理與 localStorage ====================
-    const STORAGE_KEY = 'drone_quiz_state_v1';
-    const defaultState = {
-      answered: {},       // { [id]: { correct: boolean, chosen: 'A'|'B'|'C'|'D' } }
-      wrongIds: [],       // 錯題本 ID 列表
-      favIds: [],         // 收藏難題 ID 列表
-      prefs: {
-        order: 'seq',     // 'seq' | 'rand'
-        autoNext: false,
-        tts: false
-      }
+    const DRONE_STORAGE_KEY = 'drone_quiz_state_v1';
+    const droneDefaultState = {
+      answered: {},
+      wrongIds: [],
+      favIds: [],
+      prefs: { order: 'seq', autoNext: false, tts: false }
     };
-
-    let state = loadState();
-    function loadState() {
+    let droneState = loadDroneState();
+    function loadDroneState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
+        const raw = localStorage.getItem(DRONE_STORAGE_KEY);
+        if (!raw) return structuredClone(droneDefaultState);
         const parsed = JSON.parse(raw);
         return {
           answered: parsed.answered || {},
           wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
           favIds: Array.isArray(parsed.favIds) ? parsed.favIds : [],
-          prefs: { ...defaultState.prefs, ...(parsed.prefs || {}) }
+          prefs: { ...droneDefaultState.prefs, ...(parsed.prefs || {}) }
         };
       } catch {
-        return structuredClone(defaultState);
+        return structuredClone(droneDefaultState);
       }
     }
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    function saveDroneState() {
+      try { localStorage.setItem(DRONE_STORAGE_KEY, JSON.stringify(droneState)); } catch {}
     }
 
-    // 當前刷題/測驗 session 狀態
-    let session = {
-      mode: null,         // 'ch1'|'ch2'|'ch3'|'ch4'|'all'|'wrong'|'fav'|'exam'
-      title: '',
-      questions: [],
-      index: 0,
-      responses: {},      // 本次 session 作答紀錄 { [id]: chosenLetter }
-      autoNextTimer: null
-    };
+    let droneSession = { mode: null, title: '', questions: [], index: 0, responses: {}, autoNextTimer: null };
 
-    // Fisher-Yates 洗牌演算法
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    // ==================== UI 輔助函式 ====================
-    const $ = id => document.getElementById(id);
-    const LETTERS = ['A', 'B', 'C', 'D'];
-
-    function showToast(msg) {
-      const el = $('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
-    }
-
-    function showConfirm(title, msg, onOk) {
-      $('confirmTitle').textContent = title;
-      $('confirmMsg').textContent = msg;
-      $('confirmModal').classList.remove('hidden');
-      $('confirmCancel').onclick = () => $('confirmModal').classList.add('hidden');
-      $('confirmOk').onclick = () => {
-        $('confirmModal').classList.add('hidden');
-        onOk();
-      };
-    }
-
-    // Web Speech API 語音導讀
-    function stopSpeak() {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    }
-    function speakQuestion(q) {
+    function speakDroneQuestion(q) {
       if (!('speechSynthesis' in window) || !q) return;
       stopSpeak();
       const text = `${q.question}。 A，${q.options[0]}。 B，${q.options[1]}。 C，${q.options[2]}。 D，${q.options[3]}。`;
@@ -3407,48 +3699,45 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
       utter.rate = 1.05;
       window.speechSynthesis.speak(utter);
     }
+    function speakCurrentDroneQ() {
+      speakDroneQuestion(droneSession.questions[droneSession.index]);
+    }
 
-    // ==================== 首頁渲染 ====================
-    function renderHome() {
+    function renderDroneHome() {
       stopSpeak();
-      $('viewHome').classList.remove('hidden');
-      $('viewQuiz').classList.add('hidden');
-      $('viewResult').classList.add('hidden');
-      $('btnHome').classList.add('hidden');
-      $('quizTools').classList.add('hidden');
-      $('statsBar').classList.add('hidden');
+      clearTimeout(droneSession.autoNextTimer);
+      hideAllViews();
+      $('droneHomeView').classList.remove('hidden');
       $('headerTitle').textContent = '遙控無人機專業操作證';
       $('headerSubtitle').textContent = '學科測驗題庫 (114.05.28 更新)';
 
-      $('totalCountBadge').textContent = `共 ${ALL_QUESTIONS.length} 題`;
-      $('homeAnswered').textContent = Object.keys(state.answered).length;
-      $('homeWrong').textContent = state.wrongIds.length;
-      $('homeFav').textContent = state.favIds.length;
-      $('cardWrongCount').textContent = state.wrongIds.length;
-      $('cardFavCount').textContent = state.favIds.length;
+      $('dTotalCountBadge').textContent = `共 ${DRONE_QUESTIONS.length} 題`;
+      $('dHomeAnswered').textContent = Object.keys(droneState.answered).length;
+      $('dHomeWrong').textContent = droneState.wrongIds.length;
+      $('dHomeFav').textContent = droneState.favIds.length;
+      $('dCardWrongCount').textContent = droneState.wrongIds.length;
+      $('dCardFavCount').textContent = droneState.favIds.length;
 
-      // 順序/隨機按鈕樣式
-      const isSeq = state.prefs.order === 'seq';
-      $('orderSeq').className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${isSeq ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`;
-      $('orderRand').className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${!isSeq ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`;
+      const isSeq = droneState.prefs.order === 'seq';
+      $('dOrderSeq').className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${isSeq ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`;
+      $('dOrderRand').className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${!isSeq ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`;
 
-      // 渲染四大章節卡片
-      const list = $('chapterList');
+      const list = $('dChapterList');
       list.innerHTML = '';
       for (let ch = 1; ch <= 4; ch++) {
-        const chQs = ALL_QUESTIONS.filter(q => q.chapter === ch);
-        const done = chQs.filter(q => state.answered[q.id]).length;
-        const wrong = chQs.filter(q => state.wrongIds.includes(q.id)).length;
+        const chQs = DRONE_QUESTIONS.filter(q => q.chapter === ch);
+        const done = chQs.filter(q => droneState.answered[q.id]).length;
+        const wrong = chQs.filter(q => droneState.wrongIds.includes(q.id)).length;
         const pct = chQs.length ? Math.round((done / chQs.length) * 100) : 0;
 
         const card = document.createElement('button');
         card.className = 'bg-white hover:border-teal-400 active:scale-[0.99] transition rounded-2xl p-4 border border-slate-200 shadow-sm text-left flex flex-col gap-3';
-        card.onclick = () => startMode(`ch${ch}`);
+        card.onclick = () => startDroneMode(`ch${ch}`);
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2 w-full">
             <div>
               <div class="text-xs font-bold text-teal-600 mb-0.5">第 ${ch} 章</div>
-              <div class="font-bold text-slate-800 text-sm sm:text-base">${CHAPTER_NAMES[ch].split('：')[1]}</div>
+              <div class="font-bold text-slate-800 text-sm sm:text-base">${DRONE_CHAPTER_NAMES[ch].split('：')[1]}</div>
             </div>
             <span class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded-lg shrink-0">${chQs.length} 題</span>
           </div>
@@ -3466,126 +3755,147 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
       }
     }
 
-    function goHome() {
-      clearTimeout(session.autoNextTimer);
-      renderHome();
+    function setDroneOrder(order) {
+      droneState.prefs.order = order;
+      saveDroneState();
+      renderDroneHome();
     }
 
-    // ==================== 啟動模式 ====================
-    function startMode(mode) {
+    function startDroneMode(mode) {
       let qs = [];
       let title = '';
       if (mode.startsWith('ch')) {
         const ch = Number(mode.slice(2));
-        qs = ALL_QUESTIONS.filter(q => q.chapter === ch);
-        title = CHAPTER_NAMES[ch];
+        qs = DRONE_QUESTIONS.filter(q => q.chapter === ch);
+        title = DRONE_CHAPTER_NAMES[ch];
       } else if (mode === 'all') {
-        qs = [...ALL_QUESTIONS];
+        qs = [...DRONE_QUESTIONS];
         title = '全部綜合練習';
       } else if (mode === 'wrong') {
-        qs = state.wrongIds.map(id => QUESTION_MAP[id]).filter(Boolean);
+        qs = droneState.wrongIds.map(id => DRONE_MAP[id]).filter(Boolean);
         title = '錯題本復習';
         if (qs.length === 0) return showToast('目前沒有錯題，表現超棒！');
       } else if (mode === 'fav') {
-        qs = state.favIds.map(id => QUESTION_MAP[id]).filter(Boolean);
+        qs = droneState.favIds.map(id => DRONE_MAP[id]).filter(Boolean);
         title = '我的收藏夾';
         if (qs.length === 0) return showToast('尚未收藏任何難題喔！');
       }
-
-      if (state.prefs.order === 'rand') qs = shuffle(qs);
-
-      session = { mode, title, questions: qs, index: 0, responses: {}, autoNextTimer: null };
-      enterQuizView();
+      if (droneState.prefs.order === 'rand') qs = shuffle(qs);
+      droneSession = { mode, title, questions: qs, index: 0, responses: {}, autoNextTimer: null };
+      enterDroneQuizView();
     }
 
-    function openExamModal() {
-      $('examModal').classList.remove('hidden');
-    }
-    function closeExamModal() {
-      $('examModal').classList.add('hidden');
-    }
-    function startExam() {
-      let n = parseInt($('examCountInput').value, 10) || 40;
-      n = Math.max(5, Math.min(ALL_QUESTIONS.length, n));
-      closeExamModal();
-      const qs = shuffle(ALL_QUESTIONS).slice(0, n);
-      session = {
+    function openDroneExamModal() { $('droneExamModal').classList.remove('hidden'); }
+    function closeDroneExamModal() { $('droneExamModal').classList.add('hidden'); }
+    function startDroneExam() {
+      let n = parseInt($('dExamCountInput').value, 10) || 40;
+      n = Math.max(5, Math.min(DRONE_QUESTIONS.length, n));
+      closeDroneExamModal();
+      droneSession = {
         mode: 'exam',
         title: `模擬測驗 (${n} 題)`,
-        questions: qs,
+        questions: shuffle(DRONE_QUESTIONS).slice(0, n),
         index: 0,
         responses: {},
         autoNextTimer: null
       };
-      enterQuizView();
+      enterDroneQuizView();
     }
 
-    function enterQuizView() {
-      $('viewHome').classList.add('hidden');
-      $('viewResult').classList.add('hidden');
-      $('viewQuiz').classList.remove('hidden');
+    function enterDroneQuizView() {
+      hideAllViews();
+      $('droneQuizView').classList.remove('hidden');
       $('btnHome').classList.remove('hidden');
-      $('quizTools').classList.remove('hidden');
-      $('statsBar').classList.remove('hidden');
-      $('headerTitle').textContent = session.title;
-      $('headerSubtitle').textContent = session.mode === 'exam' ? '作答完畢後統一交卷計分' : (state.prefs.order === 'rand' ? '隨機洗牌模式' : '順序刷題模式');
-
-      updateToolButtons();
-      renderQuestion();
+      $('droneQuizTools').classList.remove('hidden');
+      $('droneStatsBar').classList.remove('hidden');
+      $('headerTitle').textContent = droneSession.title;
+      $('headerSubtitle').textContent = droneSession.mode === 'exam' ? '作答完畢後統一交卷計分' : (droneState.prefs.order === 'rand' ? '隨機洗牌模式' : '順序刷題模式');
+      updateDroneToolButtons();
+      renderDroneQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function updateToolButtons() {
-      const tts = state.prefs.tts;
-      const auto = state.prefs.autoNext;
+    function updateDroneToolButtons() {
+      const tts = droneState.prefs.tts;
+      const auto = droneState.prefs.autoNext;
       $('btnTTS').className = `p-2 rounded-xl border text-xs font-medium flex items-center gap-1 transition ${tts ? 'bg-teal-50 border-teal-300 text-teal-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`;
       $('btnAutoNext').className = `p-2 rounded-xl border text-xs font-medium flex items-center gap-1 transition ${auto ? 'bg-teal-50 border-teal-300 text-teal-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`;
     }
 
-    function updateStats() {
-      const total = session.questions.length;
-      const answeredCount = Object.keys(session.responses).length;
-      let correct = 0, wrong = 0;
+    function toggleDroneTTS() {
+      droneState.prefs.tts = !droneState.prefs.tts;
+      saveDroneState();
+      updateDroneToolButtons();
+      if (droneState.prefs.tts) {
+        showToast('已開啟語音導讀');
+        speakCurrentDroneQ();
+      } else {
+        stopSpeak();
+        showToast('已關閉語音導讀');
+      }
+    }
 
-      if (session.mode === 'exam') {
-        $('statProgress').textContent = `已作答 ${answeredCount} / ${total}`;
-        $('statCorrect').textContent = '-';
-        $('statWrong').textContent = '-';
-        $('statAcc').textContent = '-';
-        $('progressFill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
+    function toggleDroneAutoNext() {
+      droneState.prefs.autoNext = !droneState.prefs.autoNext;
+      saveDroneState();
+      updateDroneToolButtons();
+      showToast(droneState.prefs.autoNext ? '已開啟答對自動跳題' : '已關閉自動跳題');
+    }
+
+    function toggleDroneFav() {
+      const q = droneSession.questions[droneSession.index];
+      if (!q) return;
+      if (droneState.favIds.includes(q.id)) {
+        droneState.favIds = droneState.favIds.filter(id => id !== q.id);
+        showToast('已取消收藏');
+      } else {
+        droneState.favIds.push(q.id);
+        showToast('已加入收藏夾');
+      }
+      saveDroneState();
+      renderDroneQuestion();
+    }
+
+    function updateDroneStats() {
+      const total = droneSession.questions.length;
+      const answeredCount = Object.keys(droneSession.responses).length;
+      if (droneSession.mode === 'exam') {
+        $('dStatProgress').textContent = `已作答 ${answeredCount} / ${total}`;
+        $('dStatCorrect').textContent = '-';
+        $('dStatWrong').textContent = '-';
+        $('dStatAcc').textContent = '-';
+        $('dProgressFill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
         return;
       }
-
-      Object.entries(session.responses).forEach(([id, chosen]) => {
-        if (QUESTION_MAP[id].answer === chosen) correct++;
+      let correct = 0, wrong = 0;
+      Object.entries(droneSession.responses).forEach(([id, chosen]) => {
+        if (DRONE_MAP[id].answer === chosen) correct++;
         else wrong++;
       });
       const acc = answeredCount ? Math.round((correct / answeredCount) * 100) : 0;
-      $('statProgress').textContent = `題目 ${session.index + 1} / ${total}`;
-      $('statCorrect').textContent = correct;
-      $('statWrong').textContent = wrong;
-      $('statAcc').textContent = `${acc}%`;
-      $('progressFill').style.width = `${total ? ((session.index + 1) / total) * 100 : 0}%`;
+      $('dStatProgress').textContent = `題目 ${droneSession.index + 1} / ${total}`;
+      $('dStatCorrect').textContent = correct;
+      $('dStatWrong').textContent = wrong;
+      $('dStatAcc').textContent = `${acc}%`;
+      $('dProgressFill').style.width = `${total ? ((droneSession.index + 1) / total) * 100 : 0}%`;
     }
 
-    // ==================== 渲染單題 ====================
-    function renderQuestion() {
-      clearTimeout(session.autoNextTimer);
-      const q = session.questions[session.index];
+    function renderDroneQuestion() {
+      clearTimeout(droneSession.autoNextTimer);
+      const q = droneSession.questions[droneSession.index];
       if (!q) return;
 
-      $('qBadge').textContent = `第 ${session.index + 1} / ${session.questions.length} 題`;
-      $('qChapterTag').textContent = `Ch${q.chapter} #${q.num}`;
-      $('qText').textContent = q.question;
+      $('dQBadge').textContent = `第 ${droneSession.index + 1} / ${droneSession.questions.length} 題`;
+      $('dQChapterTag').textContent = `Ch${q.chapter} #${q.num}`;
+      $('dQText').textContent = q.question;
 
-      // 收藏星號
-      const isFav = state.favIds.includes(q.id);
-      $('favIcon').setAttribute('fill', isFav ? 'currentColor' : 'none');
-      $('btnFav').className = `p-2 rounded-xl transition ${isFav ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50'}`;
+      const isFav = droneState.favIds.includes(q.id);
+      $('dFavIcon').setAttribute('fill', isFav ? 'currentColor' : 'none');
+      $('dBtnFav').className = `p-2 rounded-xl transition ${isFav ? 'text-amber-500 bg-amber-50' : 'text-slate-400 hover:text-amber-500 hover:bg-amber-50'}`;
 
-      // 選項卡片
-      const chosen = session.responses[q.id];
-      const isExam = session.mode === 'exam';
-      const container = $('optionsContainer');
+      const chosen = droneSession.responses[q.id];
+      const isExam = droneSession.mode === 'exam';
+      const container = $('dOptionsContainer');
       container.innerHTML = '';
 
       LETTERS.forEach((letter, idx) => {
@@ -3611,29 +3921,27 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
             }
           }
         }
-
         btn.className = `option-card w-full p-4 rounded-2xl border text-left flex items-start gap-3 ${style}`;
         btn.innerHTML = `
           <span class="w-8 h-8 rounded-xl border font-bold text-sm flex items-center justify-center shrink-0 ${badgeStyle}">${letter}</span>
           <span class="text-base leading-relaxed pt-0.5">${q.options[idx]}</span>
         `;
-        btn.onclick = () => selectOption(letter);
+        btn.onclick = () => selectDroneOption(letter);
         container.appendChild(btn);
       });
 
-      // 作答回饋列
-      const fb = $('feedbackBox');
-      const btnRm = $('btnRemoveWrong');
+      const fb = $('dFeedbackBox');
+      const btnRm = $('dBtnRemoveWrong');
       if (!isExam && chosen) {
         fb.classList.remove('hidden');
         if (chosen === q.answer) {
           fb.className = 'mt-5 p-4 rounded-2xl text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 flex flex-wrap items-center justify-between gap-2';
-          $('feedbackText').textContent = `✓ 答對了！正確答案是 (${q.answer})`;
-          if (state.wrongIds.includes(q.id)) {
+          $('dFeedbackText').textContent = `✓ 答對了！正確答案是 (${q.answer})`;
+          if (droneState.wrongIds.includes(q.id)) {
             btnRm.classList.remove('hidden');
             btnRm.onclick = () => {
-              state.wrongIds = state.wrongIds.filter(id => id !== q.id);
-              saveState();
+              droneState.wrongIds = droneState.wrongIds.filter(id => id !== q.id);
+              saveDroneState();
               btnRm.classList.add('hidden');
               showToast('已從錯題本移出');
             };
@@ -3642,119 +3950,107 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
           }
         } else {
           fb.className = 'mt-5 p-4 rounded-2xl text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex flex-wrap items-center justify-between gap-2';
-          $('feedbackText').textContent = `✗ 答錯了，您選了 (${chosen})，正確答案是 (${q.answer})。已自動加入錯題本。`;
+          $('dFeedbackText').textContent = `✗ 答錯了，您選了 (${chosen})，正確答案是 (${q.answer})。已自動加入錯題本。`;
           btnRm.classList.add('hidden');
         }
       } else {
         fb.classList.add('hidden');
       }
 
-      // 底部按鈕
-      $('btnPrev').disabled = session.index === 0;
-      const isLast = session.index === session.questions.length - 1;
+      $('dBtnPrev').disabled = droneSession.index === 0;
+      const isLast = droneSession.index === droneSession.questions.length - 1;
       if (isExam) {
-        $('btnSubmitExam').classList.remove('hidden');
-        $('btnNext').textContent = isLast ? '檢視交卷' : '下一題 →';
+        $('dBtnSubmitExam').classList.remove('hidden');
+        $('dBtnNext').textContent = isLast ? '檢視交卷' : '下一題 →';
       } else {
-        $('btnSubmitExam').classList.add('hidden');
-        $('btnNext').textContent = isLast ? '完成回首頁' : '下一題 →';
+        $('dBtnSubmitExam').classList.add('hidden');
+        $('dBtnNext').textContent = isLast ? '完成回首頁' : '下一題 →';
       }
-
-      updateStats();
-      if (state.prefs.tts) speakQuestion(q);
+      updateDroneStats();
+      if (droneState.prefs.tts) speakDroneQuestion(q);
     }
 
-    // ==================== 作答邏輯 ====================
-    function selectOption(letter) {
-      const q = session.questions[session.index];
+    function selectDroneOption(letter) {
+      const q = droneSession.questions[droneSession.index];
       if (!q) return;
 
-      if (session.mode === 'exam') {
-        session.responses[q.id] = letter;
-        renderQuestion();
-        if (session.index < session.questions.length - 1 && state.prefs.autoNext) {
-          session.autoNextTimer = setTimeout(() => nextQuestion(), 350);
+      if (droneSession.mode === 'exam') {
+        droneSession.responses[q.id] = letter;
+        renderDroneQuestion();
+        if (droneSession.index < droneSession.questions.length - 1 && droneState.prefs.autoNext) {
+          droneSession.autoNextTimer = setTimeout(() => droneNextQuestion(), 350);
         }
         return;
       }
-
-      // 練習模式：若已作答過就不覆蓋統計
-      if (session.responses[q.id]) return;
+      if (droneSession.responses[q.id]) return;
 
       const isCorrect = letter === q.answer;
-      session.responses[q.id] = letter;
-      state.answered[q.id] = { correct: isCorrect, chosen: letter };
+      droneSession.responses[q.id] = letter;
+      droneState.answered[q.id] = { correct: isCorrect, chosen: letter };
+      if (!isCorrect && !droneState.wrongIds.includes(q.id)) droneState.wrongIds.push(q.id);
+      saveDroneState();
+      renderDroneQuestion();
 
-      if (!isCorrect && !state.wrongIds.includes(q.id)) {
-        state.wrongIds.push(q.id);
-      }
-      saveState();
-      renderQuestion();
-
-      if (isCorrect && state.prefs.autoNext && session.index < session.questions.length - 1) {
-        session.autoNextTimer = setTimeout(() => nextQuestion(), 700);
+      if (isCorrect && droneState.prefs.autoNext && droneSession.index < droneSession.questions.length - 1) {
+        droneSession.autoNextTimer = setTimeout(() => droneNextQuestion(), 700);
       }
     }
 
-    function prevQuestion() {
-      if (session.index > 0) {
-        session.index--;
-        renderQuestion();
+    function dronePrevQuestion() {
+      if (droneSession.index > 0) {
+        droneSession.index--;
+        renderDroneQuestion();
       }
     }
-
-    function nextQuestion() {
-      if (session.index < session.questions.length - 1) {
-        session.index++;
-        renderQuestion();
-      } else if (session.mode === 'exam') {
-        submitExam();
+    function droneNextQuestion() {
+      if (droneSession.index < droneSession.questions.length - 1) {
+        droneSession.index++;
+        renderDroneQuestion();
+      } else if (droneSession.mode === 'exam') {
+        submitDroneExam();
       } else {
         showToast('已完成本組練習！');
-        goHome();
+        renderDroneHome();
       }
     }
 
-    // ==================== 模擬測驗交卷 ====================
-    function submitExam() {
+    function submitDroneExam() {
       stopSpeak();
-      const total = session.questions.length;
-      const unanswered = total - Object.keys(session.responses).length;
+      const total = droneSession.questions.length;
+      const unanswered = total - Object.keys(droneSession.responses).length;
       const doFinish = () => {
         let correct = 0;
         const wrongs = [];
-        session.questions.forEach(q => {
-          const chosen = session.responses[q.id] || null;
-          if (chosen === q.answer) {
-            correct++;
-          } else {
+        droneSession.questions.forEach(q => {
+          const chosen = droneSession.responses[q.id] || null;
+          if (chosen === q.answer) correct++;
+          else {
             wrongs.push({ q, chosen });
-            if (!state.wrongIds.includes(q.id)) state.wrongIds.push(q.id);
+            if (!droneState.wrongIds.includes(q.id)) droneState.wrongIds.push(q.id);
           }
-          if (chosen) state.answered[q.id] = { correct: chosen === q.answer, chosen };
+          if (chosen) droneState.answered[q.id] = { correct: chosen === q.answer, chosen };
         });
-        saveState();
+        saveDroneState();
 
         const score = Math.round((correct / total) * 100);
-        $('viewQuiz').classList.add('hidden');
-        $('quizTools').classList.add('hidden');
-        $('statsBar').classList.add('hidden');
-        $('viewResult').classList.remove('hidden');
+        hideAllViews();
+        $('droneResultView').classList.remove('hidden');
+        $('btnHome').classList.remove('hidden');
         $('headerTitle').textContent = '測驗結果報告';
-        $('headerSubtitle').textContent = session.title;
+        $('headerSubtitle').textContent = droneSession.title;
 
-        $('resultScore').textContent = score;
-        const circle = $('resultScoreCircle');
+        $('dResultScore').textContent = score;
+        const circle = $('dResultScoreCircle');
         if (score >= 80) {
           circle.className = 'w-28 h-28 mx-auto rounded-full flex flex-col items-center justify-center border-8 border-emerald-500 text-emerald-700 mb-4';
-          $('resultTitle').textContent = '恭喜通過標準！';
+          $('dResultTitle').textContent = '恭喜通過標準！';
         } else {
           circle.className = 'w-28 h-28 mx-auto rounded-full flex flex-col items-center justify-center border-8 border-rose-500 text-rose-700 mb-4';
-          $('resultTitle').textContent = '再接再厲，繼續加油！';
+          $('dResultTitle').textContent = '再接再厲，繼續加油！';
         }
-        $('resultDesc').textContent = `共 ${total} 題，答對 ${correct} 題，答錯/未答 ${wrongs.length} 題（錯題已自動收錄至錯題本）`;
+        $('dResultDesc').textContent = `共 ${total} 題，答對 ${correct} 題，答錯/未答 ${wrongs.length} 題（錯題已自動收錄至錯題本）`;
 
-        const rev = $('resultReviewList');
+        const rev = $('dResultReviewList');
         if (wrongs.length === 0) {
           rev.innerHTML = '<div class="bg-emerald-50 text-emerald-700 rounded-2xl p-5 text-center font-semibold border border-emerald-200">全部答對，太強了！</div>';
         } else {
@@ -3778,80 +4074,443 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
       }
     }
 
-    // ==================== 事件綁定 ====================
-    $('btnHome').onclick = goHome;
-    $('btnPrev').onclick = prevQuestion;
-    $('btnNext').onclick = nextQuestion;
-    $('btnSubmitExam').onclick = submitExam;
-
-    $('btnFav').onclick = () => {
-      const q = session.questions[session.index];
-      if (!q) return;
-      if (state.favIds.includes(q.id)) {
-        state.favIds = state.favIds.filter(id => id !== q.id);
-        showToast('已取消收藏');
-      } else {
-        state.favIds.push(q.id);
-        showToast('已加入收藏夾');
-      }
-      saveState();
-      renderQuestion();
-    };
-
-    $('btnSpeakNow').onclick = () => speakQuestion(session.questions[session.index]);
-
-    $('btnTTS').onclick = () => {
-      state.prefs.tts = !state.prefs.tts;
-      saveState();
-      updateToolButtons();
-      if (state.prefs.tts) {
-        showToast('已開啟語音導讀');
-        speakQuestion(session.questions[session.index]);
-      } else {
-        stopSpeak();
-        showToast('已關閉語音導讀');
-      }
-    };
-
-    $('btnAutoNext').onclick = () => {
-      state.prefs.autoNext = !state.prefs.autoNext;
-      saveState();
-      updateToolButtons();
-      showToast(state.prefs.autoNext ? '已開啟答對自動跳題' : '已關閉自動跳題');
-    };
-
-    $('orderSeq').onclick = () => {
-      state.prefs.order = 'seq';
-      saveState();
-      renderHome();
-    };
-    $('orderRand').onclick = () => {
-      state.prefs.order = 'rand';
-      saveState();
-      renderHome();
-    };
-
-    $('btnResetAll').onclick = () => {
-      showConfirm('重置所有進度', '這將會清除所有作答紀錄、錯題本與收藏題目，確定要重置嗎？', () => {
-        state = structuredClone(defaultState);
-        saveState();
-        renderHome();
-        showToast('已重置所有進度');
+    function confirmDroneReset() {
+      showConfirm('重置無人機所有進度', '這將會清除無人機題庫的所有作答紀錄、錯題本與收藏題目，確定要重置嗎？', () => {
+        droneState = structuredClone(droneDefaultState);
+        saveDroneState();
+        renderDroneHome();
+        showToast('已重置無人機進度');
       });
-    };
+    }
 
-    // 鍵盤快捷鍵（桌面版）
+    // 鍵盤快捷鍵（僅無人機刷題畫面）
     document.addEventListener('keydown', e => {
-      if ($('viewQuiz').classList.contains('hidden')) return;
+      if (activeSubject !== 'drone' || $('droneQuizView').classList.contains('hidden')) return;
+      if (!$('subjectModal').classList.contains('hidden') || !$('confirmModal').classList.contains('hidden')) return;
       const key = e.key.toUpperCase();
-      if (['A', 'B', 'C', 'D'].includes(key)) selectOption(key);
-      else if (['1', '2', '3', '4'].includes(key)) selectOption(LETTERS[Number(key) - 1]);
-      else if (key === 'ENTER' || e.key === 'ArrowRight') nextQuestion();
-      else if (e.key === 'ArrowLeft') prevQuestion();
+      if (['A', 'B', 'C', 'D'].includes(key)) selectDroneOption(key);
+      else if (['1', '2', '3', '4'].includes(key)) selectDroneOption(LETTERS[Number(key) - 1]);
+      else if (key === 'ENTER' || e.key === 'ArrowRight') droneNextQuestion();
+      else if (e.key === 'ArrowLeft') dronePrevQuestion();
     });
 
-    // 初始化
-    renderHome();
+    // =========================================================================
+    // [題庫 B] 英文文法 120 題刷題神器（完整題庫與原功能）
+    // =========================================================================
+    const ENG_QUESTIONS = [
+      // ==================== 第 1 回 ====================
+      { id: '1-1', round: 1, num: 1, q: "Lisa is a very ______ girl.", opts: ["beautify", "beautifully", "beautiful", "beauty"], ans: "C", trans: "莉莎是個很漂亮的女孩。" },
+      { id: '1-2', round: 1, num: 2, q: "I am not the tallest in my family. My ______ very tall.", opts: ["families are all", "family is all", "all family are", "family are all"], ans: "D", trans: "我不是家裡面最高的，我的家人都很高。" },
+      { id: '1-3', round: 1, num: 3, q: "Please make the most of your time. Wasting ______ is wasting life.", opts: ["time", "the time", "a time", "that time"], ans: "A", trans: "請善用你的時間，浪費時間就是浪費生命。" },
+      { id: '1-4', round: 1, num: 4, q: "Alice: How is your cousin, Joseph? Betty: ______ is fine. Thank you.", opts: ["Joseph", "He", "She", "My cousin"], ans: "B", trans: "艾莉絲：你的表弟約瑟夫好嗎？　貝蒂：他很好，謝謝妳。" },
+      { id: '1-5', round: 1, num: 5, q: "The food of the restaurant tastes ______.", opts: ["good", "wonderfully", "well", "terribly"], ans: "A", trans: "這家餐廳的餐點嚐起來很棒。" },
+      { id: '1-6', round: 1, num: 6, q: "I like to ______ music in my free time.", opts: ["listen", "hear", "listen to", "hear of"], ans: "C", trans: "我喜歡在空閒時聽音樂。" },
+      { id: '1-7', round: 1, num: 7, q: "______ I didn't pass the test, my mom doesn't let me go out.", opts: ["Although", "Until", "If", "Because"], ans: "D", trans: "因為我考試不及格，所以我媽媽不讓我出門。" },
+      { id: '1-8', round: 1, num: 8, q: "The old lady ______ is standing over there is my grandmother.", opts: ["whom", "which", "whose", "who"], ans: "D", trans: "站在那裡的老婦人是我的祖母。" },
+      { id: '1-9', round: 1, num: 9, q: "The fact ______ you made the mistake is true.", opts: ["how", "that", "where", "when"], ans: "B", trans: "你犯了錯的這件事實是真的。" },
+      { id: '1-10', round: 1, num: 10, q: "These books belong to you, while ______ are mine.", opts: ["this", "that", "those", "which"], ans: "C", trans: "這些書屬於你的，而那些是我的。" },
+      { id: '1-11', round: 1, num: 11, q: "Laura is the girl ______ I have worked for three years. She is my best friend among my colleagues.", opts: ["who", "whom", "for whom", "with whom"], ans: "D", trans: "蘿拉是我共事三年的女孩，她是我同事裡最要好的朋友。" },
+      { id: '1-12', round: 1, num: 12, q: "People ______ English is very good can find jobs more easily.", opts: ["whose", "who", "of which", "whom"], ans: "A", trans: "英文很好的人比較容易找到工作。" },
+      { id: '1-13', round: 1, num: 13, q: "Alice: Who left the window open? Betty: I don't know. I ______ it when I walked by.", opts: ["did close", "close", "closed", "am closing"], ans: "C", trans: "艾莉絲：是誰沒關窗戶的？　貝蒂：我不知道，我走過去時有把它關上啊。" },
+      { id: '1-14', round: 1, num: 14, q: "He ______ go to a party tomorrow night.", opts: ["will", "is", "has", "does"], ans: "A", trans: "他明天晚上要去參加派對。" },
+      { id: '1-15', round: 1, num: 15, q: "My friends ______ me at the airport when I arrived.", opts: ["were waiting for", "are waiting for", "have waited", "waited"], ans: "A", trans: "我抵達時，我的朋友正在機場等著我。" },
+      { id: '1-16', round: 1, num: 16, q: "He has ______ English for five years.", opts: ["study", "studying", "to study", "studied"], ans: "D", trans: "他讀英文已經五年了。" },
+      { id: '1-17', round: 1, num: 17, q: "By the end of this year, I ______ here for two years.", opts: ["will be working", "will have worked", "have worked", "am working"], ans: "B", trans: "今年年底時，我就在這工作滿兩年了。" },
+      { id: '1-18', round: 1, num: 18, q: "I like to get up early, ______ my wife likes to sleep late.", opts: ["as", "but", "though", "or"], ans: "B", trans: "我喜歡早起，但我太太喜歡晚起。" },
+      { id: '1-19', round: 1, num: 19, q: "We were talking ______ the phone when suddenly the line went dead.", opts: ["in", "at", "on", "to"], ans: "C", trans: "我們正在講電話，結果突然就斷線了。" },
+      { id: '1-20', round: 1, num: 20, q: "It is hard to ______ the difference between the twins.", opts: ["tell", "speak", "say", "talk"], ans: "A", trans: "要分辨那對雙胞胎很不容易。" },
+
+      // ==================== 第 2 回 ====================
+      { id: '2-1', round: 2, num: 1, q: "They ______ be at home, because the lights are off.", opts: ["can't", "mustn't", "needn't", "haven't"], ans: "A", trans: "他們不可能在家，因為燈都關著。" },
+      { id: '2-2', round: 2, num: 2, q: "It ______ rain tomorrow, so bring an umbrella with you.", opts: ["can", "will", "should", "may"], ans: "D", trans: "明天可能會下雨，所以你隨身帶把傘吧。" },
+      { id: '2-3', round: 2, num: 3, q: "You ______ drive without a license.", opts: ["needn't", "mustn't", "couldn't", "wouldn't"], ans: "B", trans: "你絕不能無照駕駛。" },
+      { id: '2-4', round: 2, num: 4, q: "There ______ many books on the shelf.", opts: ["is", "are", "has", "have"], ans: "B", trans: "架子上有許多書。" },
+      { id: '2-5', round: 2, num: 5, q: "The dog ______ bitten by a snake was taken to the vet.", opts: ["what was", "was", "which", "that was"], ans: "D", trans: "被蛇咬到的狗已經被帶去看獸醫了。" },
+      { id: '2-6', round: 2, num: 6, q: "He ______ a letter from his friend yesterday.", opts: ["received", "receive", "has received", "had received"], ans: "A", trans: "他昨天收到一封朋友來的信。" },
+      { id: '2-7', round: 2, num: 7, q: "They have ______ to Japan twice.", opts: ["been", "gone", "arrived", "went"], ans: "A", trans: "他們去過日本兩次。" },
+      { id: '2-8', round: 2, num: 8, q: "He got up late; ______, he missed the bus.", opts: ["so", "because", "therefore", "however"], ans: "C", trans: "他晚起了；因此，他沒搭到公車。" },
+      { id: '2-9', round: 2, num: 9, q: "When I entered the room, he ______ television.", opts: ["watched", "is watching", "was watching", "watches"], ans: "C", trans: "我進房間時，他正在看電視。" },
+      { id: '2-10', round: 2, num: 10, q: "What makes you ______ so?", opts: ["think", "to think", "thought", "thinking"], ans: "A", trans: "是什麼讓你這麼想？" },
+      { id: '2-11', round: 2, num: 11, q: "The teacher demanded that the students ______ on time.", opts: ["be", "are", "were", "have been"], ans: "A", trans: "老師要求學生們準時。" },
+      { id: '2-12', round: 2, num: 12, q: "The book is worth ______.", opts: ["to read", "being read", "read", "reading"], ans: "D", trans: "這本書值得一讀。" },
+      { id: '2-13', round: 2, num: 13, q: "I am looking forward to ______ you soon.", opts: ["seeing", "see", "saw", "seen"], ans: "A", trans: "我期待很快見到你。" },
+      { id: '2-14', round: 2, num: 14, q: "He used to ______ to school by bus.", opts: ["go", "going", "went", "gone"], ans: "A", trans: "他過去常搭公車上學。" },
+      { id: '2-15', round: 2, num: 15, q: "He is used to ______ up early.", opts: ["get", "getting", "got", "gotten"], ans: "B", trans: "他習慣早起。" },
+      { id: '2-16', round: 2, num: 16, q: "The manager made me ______ the report again.", opts: ["to type", "typing", "type", "typed"], ans: "C", trans: "經理要我重打那份報告。" },
+      { id: '2-17', round: 2, num: 17, q: "I had my car ______ yesterday.", opts: ["wash", "washed", "washing", "to wash"], ans: "B", trans: "我昨天讓人洗了我的車。" },
+      { id: '2-18', round: 2, num: 18, q: "______ the weather was bad, they went hiking.", opts: ["Although", "Because", "Since", "If"], ans: "A", trans: "儘管天氣不好，他們還是去健行。" },
+      { id: '2-19', round: 2, num: 19, q: "She is ______ a nice girl that everyone likes her.", opts: ["so", "very", "too", "such"], ans: "D", trans: "她是如此好的一個女孩，以致每個人都喜歡她。" },
+      { id: '2-20', round: 2, num: 20, q: "The coffee is ______ hot for me to drink.", opts: ["so", "very", "too", "such"], ans: "C", trans: "這咖啡對我來說太燙了不能喝。" },
+
+      // ==================== 第 3 回 ====================
+      { id: '3-1', round: 3, num: 1, q: "Waiter: May I take your order? Guest: ______", opts: ["No, thanks. I am full.", "Yes, I would like a steak, please.", "Sure, here is the money.", "Yes, this restaurant is great."], ans: "B", trans: "服務生：我可以為您點餐了嗎？\n客人：好的，我要一份牛排，謝謝。" },
+      { id: '3-2', round: 3, num: 2, q: "She was absent ______ school yesterday because of a cold.", opts: ["from", "at", "in", "to"], ans: "A", trans: "她昨天因為感冒沒去上學。" },
+      { id: '3-3', round: 3, num: 3, q: "I am interested ______ learning French.", opts: ["on", "at", "in", "to"], ans: "C", trans: "我對學法文有興趣。" },
+      { id: '3-4', round: 3, num: 4, q: "He is good ______ playing basketball.", opts: ["on", "at", "in", "for"], ans: "B", trans: "他擅長打籃球。" },
+      { id: '3-5', round: 3, num: 5, q: "Don't laugh ______ him; he is trying his best.", opts: ["on", "at", "to", "for"], ans: "B", trans: "別嘲笑他；他已經盡力了。" },
+      { id: '3-6', round: 3, num: 6, q: "Please take care ______ my dog while I am away.", opts: ["of", "for", "with", "at"], ans: "A", trans: "我不在時請幫我照顧我的狗。" },
+      { id: '3-7', round: 3, num: 7, q: "He ran out ______ money before the end of the month.", opts: ["from", "of", "for", "with"], ans: "B", trans: "他在月底前就把錢花光了。" },
+      { id: '3-8', round: 3, num: 8, q: "I can't put up ______ his bad temper anymore.", opts: ["with", "to", "for", "on"], ans: "A", trans: "我再也無法忍受他的壞脾氣了。" },
+      { id: '3-9', round: 3, num: 9, q: "She turned ______ his proposal of marriage.", opts: ["on", "off", "down", "up"], ans: "C", trans: "她拒絕了他的求婚。" },
+      { id: '3-10', round: 3, num: 10, q: "Could you turn ______ the radio? It's too loud.", opts: ["on", "up", "down", "over"], ans: "C", trans: "你能把收音機關小聲一點嗎？太大聲了。" },
+      { id: '3-11', round: 3, num: 11, q: "He doesn't like coffee, and ______ do I.", opts: ["so", "either", "neither", "too"], ans: "C", trans: "他不喜歡咖啡，我也不喜歡。" },
+      { id: '3-12', round: 3, num: 12, q: "He can swim, and ______ can I.", opts: ["so", "either", "neither", "too"], ans: "A", trans: "他會游泳，我也會。" },
+      { id: '3-13', round: 3, num: 13, q: "You have never been to America, ______?", opts: ["have you", "haven't you", "do you", "don't you"], ans: "A", trans: "你從沒去過美國，對吧？" },
+      { id: '3-14', round: 3, num: 14, q: "Let's go for a walk, ______?", opts: ["will you", "shall we", "don't we", "do we"], ans: "B", trans: "我們去散步吧，好嗎？" },
+      { id: '3-15', round: 3, num: 15, q: "Tom has ______ money than John.", opts: ["fewer", "less", "little", "few"], ans: "B", trans: "湯姆的錢比約翰少。" },
+      { id: '3-16', round: 3, num: 16, q: "She is ______ tallest girl in her class.", opts: ["a", "an", "the", "x"], ans: "C", trans: "她是班上最高的女孩。" },
+      { id: '3-17', round: 3, num: 17, q: "This problem is much ______ than that one.", opts: ["difficult", "more difficult", "most difficult", "the most difficult"], ans: "B", trans: "這問題比那個問題困難多了。" },
+      { id: '3-18', round: 3, num: 18, q: "The more you read, ______ you will know.", opts: ["more", "most", "the more", "the most"], ans: "C", trans: "你讀得越多，知道的就越多。" },
+      { id: '3-19', round: 3, num: 19, q: "She speaks English ______ than I do.", opts: ["well", "better", "best", "good"], ans: "B", trans: "她英文說得比我好。" },
+      { id: '3-20', round: 3, num: 20, q: "My watch is different ______ yours.", opts: ["from", "with", "to", "as"], ans: "A", trans: "我的手錶跟你的不一樣。" },
+
+      // ==================== 第 4 回 ====================
+      { id: '4-1', round: 4, num: 1, q: "If it ______ tomorrow, we will cancel the picnic.", opts: ["rains", "rained", "will rain", "is raining"], ans: "A", trans: "如果明天下雨，我們就取消野餐。" },
+      { id: '4-2', round: 4, num: 2, q: "If I ______ you, I would apologize to her.", opts: ["am", "was", "were", "have been"], ans: "C", trans: "如果我是你，我會向她道歉。" },
+      { id: '4-3', round: 4, num: 3, q: "If I had known the truth, I ______ you.", opts: ["would tell", "would have told", "told", "will tell"], ans: "B", trans: "如果當時我知道真相，我早就告訴你了。" },
+      { id: '4-4', round: 4, num: 4, q: "I wish I ______ a bird so that I could fly.", opts: ["am", "was", "were", "be"], ans: "C", trans: "我希望我是一隻鳥，那我就能飛翔。" },
+      { id: '4-5', round: 4, num: 5, q: "I wish I ______ harder when I was young.", opts: ["studied", "had studied", "study", "have studied"], ans: "B", trans: "我希望我年輕時有更努力讀書。" },
+      { id: '4-6', round: 4, num: 6, q: "It's time we ______ home.", opts: ["go", "went", "will go", "have gone"], ans: "B", trans: "是我們該回家的時候了。" },
+      { id: '4-7', round: 4, num: 7, q: "The movie was so ______ that I fell asleep.", opts: ["bored", "boring", "bore", "boredom"], ans: "B", trans: "這部電影無聊到我都睡著了。" },
+      { id: '4-8', round: 4, num: 8, q: "She felt ______ with her job.", opts: ["bored", "boring", "bore", "boredom"], ans: "A", trans: "她覺得她的工作很無聊。" },
+      { id: '4-9', round: 4, num: 9, q: "The news ______ surprising.", opts: ["is", "are", "were", "have"], ans: "A", trans: "這消息令人驚訝。" },
+      { id: '4-10', round: 4, num: 10, q: "Every student and every teacher ______ invited to the party.", opts: ["was", "were", "are", "have been"], ans: "A", trans: "每位學生與每位老師都被邀請參加派對。" },
+      { id: '4-11', round: 4, num: 11, q: "Either you or he ______ to clean the room.", opts: ["have", "has", "are", "is"], ans: "B", trans: "不是你就是他得去打掃房間。" },
+      { id: '4-12', round: 4, num: 12, q: "Neither the teacher nor the students ______ in the classroom.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "老師和學生們都不在教室裡。" },
+      { id: '4-13', round: 4, num: 13, q: "The number of cars in the city ______ increasing.", opts: ["is", "are", "were", "have"], ans: "A", trans: "這座城市裡的汽車數量正在增加。" },
+      { id: '4-14', round: 4, num: 14, q: "A number of students ______ absent today.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "今天有許多學生缺席。" },
+      { id: '4-15', round: 4, num: 15, q: "He spent two hours ______ his homework.", opts: ["do", "to do", "doing", "done"], ans: "C", trans: "他花了兩小時做作業。" },
+      { id: '4-16', round: 4, num: 16, q: "It took me two hours ______ my homework.", opts: ["do", "to do", "doing", "done"], ans: "B", trans: "做作業花了我兩小時。" },
+      { id: '4-17', round: 4, num: 17, q: "He reminded me ______ the door.", opts: ["lock", "to lock", "locking", "locked"], ans: "B", trans: "他提醒我要鎖門。" },
+      { id: '4-18', round: 4, num: 18, q: "I forgot ______ him yesterday, so I have to call him now.", opts: ["call", "to call", "calling", "called"], ans: "B", trans: "我昨天忘了打給他，所以我現在得打給他。" },
+      { id: '4-19', round: 4, num: 19, q: "I will never forget ______ Paris for the first time.", opts: ["visit", "to visit", "visiting", "visited"], ans: "C", trans: "我永遠不會忘記第一次造訪巴黎的經歷。" },
+      { id: '4-20', round: 4, num: 20, q: "Stop ______; the baby is sleeping.", opts: ["talk", "to talk", "talking", "talked"], ans: "C", trans: "停止說話；寶寶正在睡覺。" },
+
+      // ==================== 第 5 回 ====================
+      { id: '5-1', round: 5, num: 1, q: "The window ______ by the boy yesterday.", opts: ["broke", "was broken", "is broken", "has broken"], ans: "B", trans: "那扇窗戶昨天被那個男孩打破了。" },
+      { id: '5-2', round: 5, num: 2, q: "English ______ all over the world.", opts: ["speaks", "is spoken", "spoke", "was spoken"], ans: "B", trans: "全世界都在說英文。" },
+      { id: '5-3', round: 5, num: 3, q: "The building ______ next year.", opts: ["will finish", "will be finished", "is finished", "was finished"], ans: "B", trans: "這棟大樓明年將會完工。" },
+      { id: '5-4', round: 5, num: 4, q: "The letter ______ right now.", opts: ["is writing", "is being written", "was written", "has written"], ans: "B", trans: "那封信現在正在書寫中。" },
+      { id: '5-5', round: 5, num: 5, q: "I have never seen ______ a beautiful sunset.", opts: ["so", "such", "very", "too"], ans: "B", trans: "我從沒見過這麼美的夕陽。" },
+      { id: '5-6', round: 5, num: 6, q: "No sooner had I arrived at the station ______ the train left.", opts: ["when", "than", "then", "before"], ans: "B", trans: "我一到車站火車就開走了。" },
+      { id: '5-7', round: 5, num: 7, q: "Hardly had I fallen asleep ______ the phone rang.", opts: ["when", "than", "then", "after"], ans: "A", trans: "我剛睡著電話就響了。" },
+      { id: '5-8', round: 5, num: 8, q: "Not only he but also his sisters ______ coming.", opts: ["is", "are", "was", "has been"], ans: "B", trans: "不僅是他，連他的姊妹們也要來。" },
+      { id: '5-9', round: 5, num: 9, q: "I don't know ______ he will come or not.", opts: ["if", "whether", "that", "what"], ans: "B", trans: "我不知道他會不會來。" },
+      { id: '5-10', round: 5, num: 10, q: "Could you tell me ______?", opts: ["where is the station", "where the station is", "where the station", "the station is where"], ans: "B", trans: "你能告訴我車站在哪裡嗎？" },
+      { id: '5-11', round: 5, num: 11, q: "He asked me what ______.", opts: ["was my name", "is my name", "my name was", "my name is"], ans: "C", trans: "他問我叫什麼名字。" },
+      { id: '5-12', round: 5, num: 12, q: "______ in the street, I saw an old friend.", opts: ["Walked", "Walking", "To walk", "Having walked"], ans: "B", trans: "走在街上時，我看到一位老朋友。" },
+      { id: '5-13', round: 5, num: 13, q: "______ from the hill, the town looks very small.", opts: ["Seeing", "Seen", "To see", "Saw"], ans: "B", trans: "從小山上往下看，這個鎮顯得很小。" },
+      { id: '5-14', round: 5, num: 14, q: "______ finished his homework, he went out to play.", opts: ["Have", "Has", "Having", "Had"], ans: "C", trans: "寫完作業後，他出去玩了。" },
+      { id: '5-15', round: 5, num: 15, q: "This is the house ______ I was born.", opts: ["which", "that", "where", "when"], ans: "C", trans: "這就是我出生的房子。" },
+      { id: '5-16', round: 5, num: 16, q: "I will never forget the day ______ I met you.", opts: ["which", "that", "where", "when"], ans: "D", trans: "我永遠不會忘記我遇見你的那一天。" },
+      { id: '5-17', round: 5, num: 17, q: "That is the reason ______ he was late.", opts: ["why", "which", "that", "when"], ans: "A", trans: "那就是他遲到的原因。" },
+      { id: '5-18', round: 5, num: 18, q: "He is the only person ______ I can trust.", opts: ["which", "who", "whom", "that"], ans: "D", trans: "他是我唯一能信任的人。" },
+      { id: '5-19', round: 5, num: 19, q: "Everything ______ I have is yours.", opts: ["which", "who", "that", "what"], ans: "C", trans: "我擁有的一切都是你的。" },
+      { id: '5-20', round: 5, num: 20, q: "______ he said is true.", opts: ["That", "What", "Which", "Who"], ans: "B", trans: "他所說的都是真的。" },
+
+      // ==================== 第 6 回 ====================
+      { id: '6-1', round: 6, num: 1, q: "Do you mind ______ the window?", opts: ["open", "to open", "opening", "opened"], ans: "C", trans: "你介意打開窗戶嗎？" },
+      { id: '6-2', round: 6, num: 2, q: "Would you like ______ a cup of tea?", opts: ["have", "to have", "having", "had"], ans: "B", trans: "你想喝杯茶嗎？" },
+      { id: '6-3', round: 6, num: 3, q: "I prefer walking ______ taking a bus.", opts: ["than", "to", "from", "over"], ans: "B", trans: "比起搭公車，我寧願走路。" },
+      { id: '6-4', round: 6, num: 4, q: "I would rather stay at home ______ go out.", opts: ["than", "to", "from", "over"], ans: "A", trans: "我寧願待在家也不想出門。" },
+      { id: '6-5', round: 6, num: 5, q: "He went to bed early ______ he could get up early.", opts: ["so that", "in order to", "so as to", "because of"], ans: "A", trans: "他早睡是為了能夠早起。" },
+      { id: '6-6', round: 6, num: 6, q: "He worked hard ______ pass the exam.", opts: ["so that", "in order to", "because", "although"], ans: "B", trans: "他努力讀書是為了通過考試。" },
+      { id: '6-7', round: 6, num: 7, q: "______ the heavy rain, the game was canceled.", opts: ["Because", "Although", "Because of", "Despite"], ans: "C", trans: "因為這場大雨，比賽取消了。" },
+      { id: '6-8', round: 6, num: 8, q: "______ his age, he is still very active.", opts: ["Although", "Though", "Despite", "Because of"], ans: "C", trans: "儘管年紀大了，他依然很有活力。" },
+      { id: '6-9', round: 6, num: 9, q: "It is kind ______ you to help me.", opts: ["for", "of", "to", "with"], ans: "B", trans: "你能幫我真是太好了。" },
+      { id: '6-10', round: 6, num: 10, q: "It is important ______ us to learn English.", opts: ["for", "of", "to", "with"], ans: "A", trans: "對我們來說學英文很重要。" },
+      { id: '6-11', round: 6, num: 11, q: "He apologized ______ me for being late.", opts: ["for", "to", "at", "with"], ans: "B", trans: "他為遲到向我道歉。" },
+      { id: '6-12', round: 6, num: 12, q: "She congratulated me ______ my success.", opts: ["for", "to", "on", "with"], ans: "C", trans: "她恭賀我的成功。" },
+      { id: '6-13', round: 6, num: 13, q: "I borrowed a book ______ the library.", opts: ["to", "from", "with", "of"], ans: "B", trans: "我從圖書館借了一本書。" },
+      { id: '6-14', round: 6, num: 14, q: "Can you lend your pen ______ me?", opts: ["to", "from", "with", "for"], ans: "A", trans: "你能把筆借給我嗎？" },
+      { id: '6-15', round: 6, num: 15, q: "The teacher divided the class ______ four groups.", opts: ["into", "onto", "with", "among"], ans: "A", trans: "老師把全班分成四組。" },
+      { id: '6-16', round: 6, num: 16, q: "She depends ______ her parents for money.", opts: ["at", "in", "on", "to"], ans: "C", trans: "她經濟上依賴父母。" },
+      { id: '6-17', round: 6, num: 17, q: "I agree ______ you completely.", opts: ["to", "on", "with", "at"], ans: "C", trans: "我完全同意你的看法。" },
+      { id: '6-18', round: 6, num: 18, q: "She is afraid ______ snakes.", opts: ["to", "of", "with", "for"], ans: "B", trans: "她害怕蛇。" },
+      { id: '6-19', round: 6, num: 19, q: "He is proud ______ his son.", opts: ["to", "of", "with", "for"], ans: "B", trans: "他以他的兒子為榮。" },
+      { id: '6-20', round: 6, num: 20, q: "Take off your shoes before ______ the room.", opts: ["enter", "to enter", "entering", "entered"], ans: "C", trans: "進房間前請脫掉鞋子。" }
+    ];
+
+    const ENG_STORAGE_KEY = 'english_grammar_quiz_v1';
+    const engDefaultState = {
+      history: {},
+      wrongIds: [],
+      settings: { shuffle: true, showTransBefore: false }
+    };
+    let engState = loadEngState();
+    function loadEngState() {
+      try {
+        const raw = localStorage.getItem(ENG_STORAGE_KEY);
+        if (!raw) return structuredClone(engDefaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          history: parsed.history || {},
+          wrongIds: Array.isArray(parsed.wrongIds) ? parsed.wrongIds : [],
+          settings: { ...engDefaultState.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return structuredClone(engDefaultState);
+      }
+    }
+    function saveEngState() {
+      try { localStorage.setItem(ENG_STORAGE_KEY, JSON.stringify(engState)); } catch {}
+    }
+
+    let engSession = { mode: null, title: '', queue: [], currentIndex: 0, answers: {}, singleShowTrans: {} };
+
+    function saveEngSettings() {
+      engState.settings.shuffle = $('eToggleShuffle').checked;
+      engState.settings.showTransBefore = $('eToggleTranslation').checked;
+      saveEngState();
+    }
+
+    function renderEngHome() {
+      stopSpeak();
+      hideAllViews();
+      $('engHomeView').classList.remove('hidden');
+      $('headerTitle').textContent = '英文文法 120 題';
+      $('headerSubtitle').textContent = '離線隨身刷題神器';
+
+      $('eToggleShuffle').checked = engState.settings.shuffle;
+      $('eToggleTranslation').checked = engState.settings.showTransBefore;
+
+      const histValues = Object.values(engState.history);
+      const answeredCount = histValues.length;
+      const correctCount = histValues.filter(v => v.correct).length;
+      const rate = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      $('eStatAnswered').textContent = `${answeredCount}/120`;
+      $('eStatCorrectRate').textContent = `${rate}%`;
+      $('eStatWrongCount').textContent = engState.wrongIds.length;
+
+      const wrongDesc = $('eWrongModeDesc');
+      const btnWrong = $('eBtnWrongMode');
+      if (engState.wrongIds.length > 0) {
+        wrongDesc.textContent = `目前有 ${engState.wrongIds.length} 題待複習`;
+        btnWrong.classList.remove('opacity-60');
+      } else {
+        wrongDesc.textContent = '目前尚無錯題紀錄';
+        btnWrong.classList.add('opacity-60');
+      }
+
+      const roundList = $('eRoundList');
+      roundList.innerHTML = '';
+      for (let r = 1; r <= 6; r++) {
+        const qs = ENG_QUESTIONS.filter(q => q.round === r);
+        const done = qs.filter(q => engState.history[q.id]).length;
+        const ok = qs.filter(q => engState.history[q.id]?.correct).length;
+        const pct = Math.round((done / qs.length) * 100);
+
+        const card = document.createElement('button');
+        card.onclick = () => startEngQuiz(`round-${r}`);
+        card.className = 'bg-white hover:border-navy-600 active:scale-[0.99] border border-slate-200/80 rounded-2xl p-4 shadow-sm text-left transition space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-navy-800 text-base">第 ${r} 回</span>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${done === 20 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+              ${done}/20 題
+            </span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-navy-700 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500">
+            <span>已完成 ${pct}%</span>
+            <span>答對 ${ok} 題</span>
+          </div>
+        `;
+        roundList.appendChild(card);
+      }
+    }
+
+    function startEngQuiz(mode) {
+      let pool = [];
+      let title = '';
+      if (mode === 'all') {
+        pool = [...ENG_QUESTIONS];
+        title = '全部一輪全刷 (120 題)';
+      } else if (mode === 'wrong') {
+        if (engState.wrongIds.length === 0) return showToast('目前沒有錯題可以重練，太棒了！');
+        pool = ENG_QUESTIONS.filter(q => engState.wrongIds.includes(q.id));
+        title = `錯題重練 (${pool.length} 題)`;
+      } else if (mode.startsWith('round-')) {
+        const r = Number(mode.split('-')[1]);
+        pool = ENG_QUESTIONS.filter(q => q.round === r);
+        title = `第 ${r} 回練習`;
+      }
+
+      if (engState.settings.shuffle) pool = shuffle(pool);
+      engSession = { mode, title, queue: pool, currentIndex: 0, answers: {}, singleShowTrans: {} };
+
+      hideAllViews();
+      $('engQuizView').classList.remove('hidden');
+      $('btnHome').classList.remove('hidden');
+      $('headerTitle').textContent = title;
+      $('headerSubtitle').textContent = engState.settings.shuffle ? '隨機出題模式' : '順序出題模式';
+      $('eQuizModeTitle').textContent = title;
+      renderEngQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderEngQuestion() {
+      const q = engSession.queue[engSession.currentIndex];
+      const total = engSession.queue.length;
+      const idx = engSession.currentIndex;
+
+      const vals = Object.values(engSession.answers);
+      $('eQuizCorrect').textContent = vals.filter(v => v.correct).length;
+      $('eQuizWrong').textContent = vals.filter(v => !v.correct).length;
+      $('eQuizProgressText').textContent = `${idx + 1} / ${total}`;
+      $('eQuizProgressBar').style.width = `${((idx + 1) / total) * 100}%`;
+
+      $('eQuestionMeta').textContent = `第 ${q.round} 回 · Q${q.num}`;
+      $('eQuestionText').textContent = q.q;
+
+      const chosenAns = engSession.answers[q.id]?.selected || null;
+      const showTrans = chosenAns !== null || engState.settings.showTransBefore || Boolean(engSession.singleShowTrans[q.id]);
+      const transBox = $('eTranslationBox');
+      const btnToggleTrans = $('eBtnToggleSingleTrans');
+
+      if (showTrans) {
+        transBox.textContent = q.trans;
+        transBox.classList.remove('hidden');
+        btnToggleTrans.textContent = '隱藏翻譯';
+      } else {
+        transBox.classList.add('hidden');
+        btnToggleTrans.textContent = '顯示翻譯';
+      }
+
+      const optsEl = $('eOptionsContainer');
+      optsEl.innerHTML = '';
+      q.opts.forEach((optText, i) => {
+        const letter = LETTERS[i];
+        const btn = document.createElement('button');
+        btn.disabled = chosenAns !== null;
+        btn.onclick = () => selectEngAnswer(letter);
+
+        let cls = 'option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3 transition ';
+        let badgeCls = 'w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ';
+
+        if (chosenAns === null) {
+          cls += 'bg-white border-slate-200 hover:border-navy-600 hover:bg-slate-50 text-slate-800';
+          badgeCls += 'bg-slate-100 text-slate-700';
+        } else {
+          if (letter === q.ans) {
+            cls += 'bg-emerald-50 border-emerald-500 text-emerald-900';
+            badgeCls += 'bg-emerald-600 text-white';
+          } else if (letter === chosenAns && chosenAns !== q.ans) {
+            cls += 'bg-rose-50 border-rose-500 text-rose-900';
+            badgeCls += 'bg-rose-500 text-white';
+          } else {
+            cls += 'bg-slate-50 border-slate-100 text-slate-400';
+            badgeCls += 'bg-slate-200 text-slate-500';
+          }
+        }
+        btn.className = cls;
+        btn.innerHTML = `<span class="${badgeCls}">${letter}</span><span class="text-base leading-snug pt-0.5">${optText}</span>`;
+        optsEl.appendChild(btn);
+      });
+
+      const fb = $('eFeedbackBox');
+      if (chosenAns !== null) {
+        const isOk = chosenAns === q.ans;
+        fb.classList.remove('hidden');
+        if (isOk) {
+          fb.className = 'rounded-xl p-3.5 text-sm font-medium flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+          fb.innerHTML = `<span>✅</span><span>答對了！正確答案是 <b>${q.ans}</b></span>`;
+        } else {
+          fb.className = 'rounded-xl p-3.5 text-sm font-medium flex items-center gap-2 bg-rose-50 text-rose-800 border border-rose-200';
+          fb.innerHTML = `<span>❌</span><span>答錯了！正確答案是 <b>${q.ans}</b>（已收入錯題本）</span>`;
+        }
+      } else {
+        fb.classList.add('hidden');
+      }
+
+      $('eBtnPrev').disabled = idx === 0;
+      $('eBtnNext').textContent = idx === total - 1 ? '查看結算 →' : '下一題 →';
+    }
+
+    function toggleEngSingleTrans() {
+      const q = engSession.queue[engSession.currentIndex];
+      engSession.singleShowTrans[q.id] = !engSession.singleShowTrans[q.id];
+      const isVisible = !$('eTranslationBox').classList.contains('hidden');
+      if (isVisible) {
+        $('eTranslationBox').classList.add('hidden');
+        $('eBtnToggleSingleTrans').textContent = '顯示翻譯';
+      } else {
+        $('eTranslationBox').textContent = q.trans;
+        $('eTranslationBox').classList.remove('hidden');
+        $('eBtnToggleSingleTrans').textContent = '隱藏翻譯';
+      }
+    }
+
+    function selectEngAnswer(letter) {
+      const q = engSession.queue[engSession.currentIndex];
+      if (engSession.answers[q.id]) return;
+
+      const isCorrect = letter === q.ans;
+      engSession.answers[q.id] = { selected: letter, correct: isCorrect };
+      engState.history[q.id] = { correct: isCorrect, lastAnswer: letter, ts: Date.now() };
+      if (!isCorrect) {
+        if (!engState.wrongIds.includes(q.id)) engState.wrongIds.push(q.id);
+      } else {
+        engState.wrongIds = engState.wrongIds.filter(id => id !== q.id);
+      }
+      saveEngState();
+      renderEngQuestion();
+    }
+
+    function engPrevQuestion() {
+      if (engSession.currentIndex > 0) {
+        engSession.currentIndex--;
+        renderEngQuestion();
+      }
+    }
+    function engNextQuestion() {
+      if (engSession.currentIndex < engSession.queue.length - 1) {
+        engSession.currentIndex++;
+        renderEngQuestion();
+      } else {
+        showEngResult();
+      }
+    }
+
+    function showEngResult() {
+      hideAllViews();
+      $('engResultView').classList.remove('hidden');
+      $('btnHome').classList.remove('hidden');
+
+      const total = engSession.queue.length;
+      const correct = Object.values(engSession.answers).filter(v => v.correct).length;
+      const rate = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+      $('eResultTitle').textContent = `${engSession.title} 完成！`;
+      $('eResTotal').textContent = total;
+      $('eResCorrect').textContent = correct;
+      $('eResRate').textContent = `${rate}%`;
+
+      const retryBtn = $('eBtnRetryWrongAfter');
+      if (engState.wrongIds.length > 0) retryBtn.classList.remove('hidden');
+      else retryBtn.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function confirmEngReset() {
+      showConfirm('清除英文文法紀錄', '確定要清除英文文法 120 題的所有作答紀錄與錯題本嗎？此動作無法復原。', () => {
+        engState = { history: {}, wrongIds: [], settings: { shuffle: true, showTransBefore: false } };
+        saveEngState();
+        renderEngHome();
+        showToast('已清除英文文法紀錄');
+      });
+    }
+
+    // =========================================================================
+    // 初始化啟動：預設顯示科目分類選擇視窗
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateModalStats();
+      openSubjectModal();
+    });
   </script>
 </body>
 </html>
