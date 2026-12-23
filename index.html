@@ -64,15 +64,15 @@
 
   <!-- ==================== 頂部固定導覽列 ==================== -->
   <header id="appHeader" class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-sm transition-colors duration-200">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
       <!-- 左側：返回首頁 + 標題 -->
       <div class="flex items-center gap-2 min-w-0">
-        <button id="btnHome" onclick="handleHeaderBack()" class="hidden p-2 -ml-2 rounded-xl hover:bg-black/5 active:bg-black/10 transition" title="回首頁">
+        <button id="btnHome" onclick="handleHeaderBack()" class="hidden p-1.5 -ml-1 rounded-xl hover:bg-black/5 active:bg-black/10 transition" title="回首頁">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </button>
-        <div class="truncate cursor-pointer" onclick="handleHeaderBack()">
-          <h1 id="headerTitle" class="text-base sm:text-lg font-bold truncate">整合式刷題神器</h1>
-          <p id="headerSubtitle" class="text-xs opacity-75 truncate">請選擇練習題庫</p>
+        <div class="truncate cursor-pointer leading-tight" onclick="handleHeaderBack()">
+          <h1 id="headerTitle" class="text-sm sm:text-base font-bold truncate">整合式刷題神器</h1>
+          <p id="headerSubtitle" class="text-[11px] opacity-75 truncate">請選擇練習題庫</p>
         </div>
       </div>
 
@@ -100,8 +100,8 @@
 
     <!-- 無人機刷題頂部進度條與統計 -->
     <div id="droneStatsBar" class="hidden bg-slate-50 border-t border-slate-200">
-      <div class="max-w-3xl mx-auto px-4 py-2">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-600 mb-1.5">
+      <div class="max-w-3xl mx-auto px-3 py-1.5">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-600 mb-1">
           <span id="dStatProgress">進度 0 / 0</span>
           <div class="flex items-center gap-3">
             <span class="text-emerald-600">對 <strong id="dStatCorrect">0</strong></span>
@@ -109,7 +109,7 @@
             <span class="text-teal-700">正確率 <strong id="dStatAcc">0%</strong></span>
           </div>
         </div>
-        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
           <div id="dProgressFill" class="h-full bg-teal-600 progress-fill" style="width: 0%"></div>
         </div>
       </div>
@@ -117,7 +117,7 @@
   </header>
 
   <!-- ==================== 主內容區 ==================== -->
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-24">
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 py-2.5 pb-6">
 
     <!-- ==================== [無人機] 首頁視圖 ==================== -->
     <section id="droneHomeView" class="hidden fade-in space-y-5">
@@ -211,47 +211,45 @@
     </section>
 
     <!-- ==================== [無人機] 刷題視圖 ==================== -->
-    <section id="droneQuizView" class="hidden fade-in space-y-4">
-      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200">
-        <div class="flex items-center justify-between gap-2 mb-4">
+    <section id="droneQuizView" class="hidden fade-in space-y-2.5">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span id="dQBadge" class="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-1 rounded-lg">第 1 題</span>
-            <span id="dQChapterTag" class="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-1 rounded-lg">第一章</span>
+            <span id="dQBadge" class="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-0.5 rounded-lg">第 1 題</span>
+            <span id="dQChapterTag" class="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-0.5 rounded-lg">第一章</span>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="speakCurrentDroneQ()" class="p-2 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition" title="朗讀本題">
+          <div class="flex items-center gap-1">
+            <button onclick="speakCurrentDroneQ()" class="p-1.5 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition" title="朗讀本題">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M11 5L6 9H2v6h4l5 4V5z"/></svg>
             </button>
-            <button id="dBtnFav" onclick="toggleDroneFav()" class="p-2 rounded-xl text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition" title="收藏/標記難題">
-              <svg id="dFavIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+            <button id="dBtnFav" onclick="toggleDroneFav()" class="p-1.5 rounded-xl text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition" title="收藏/標記難題">
+              <svg id="dFavIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
             </button>
           </div>
         </div>
 
-        <div id="dQText" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed mb-6">題目載入中...</div>
-        <div id="dOptionsContainer" class="space-y-3"></div>
+        <div id="dQText" class="text-base sm:text-lg font-bold text-slate-800 leading-snug">題目載入中...</div>
+        <div id="dOptionsContainer" class="space-y-2"></div>
 
-        <div id="dFeedbackBox" class="hidden mt-5 p-4 rounded-2xl text-sm font-medium flex flex-wrap items-center justify-between gap-2">
+        <div id="dFeedbackBox" class="hidden p-3 rounded-xl text-sm font-medium flex flex-wrap items-center justify-between gap-2">
           <div id="dFeedbackText"></div>
-          <button id="dBtnRemoveWrong" class="hidden px-3 py-1.5 bg-white border border-emerald-300 text-emerald-700 rounded-xl text-xs font-bold hover:bg-emerald-50">
+          <button id="dBtnRemoveWrong" class="hidden px-3 py-1 bg-white border border-emerald-300 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-50">
             移出錯題本
           </button>
         </div>
       </div>
 
-      <!-- 底部固定操作列（無人機） -->
-      <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3 z-20">
-        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-          <button id="dBtnPrev" onclick="dronePrevQuestion()" class="px-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 flex items-center gap-1">
-            ← 上一題
-          </button>
-          <button id="dBtnSubmitExam" onclick="submitDroneExam()" class="hidden px-5 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm">
-            交卷計分
-          </button>
-          <button id="dBtnNext" onclick="droneNextQuestion()" class="flex-1 sm:flex-none sm:min-w-[140px] px-5 py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 active:bg-teal-800 shadow-sm flex items-center justify-center gap-1">
-            下一題 →
-          </button>
-        </div>
+      <!-- 卡片下方操作列（無人機，改為一般文件流，絕不遮擋選項） -->
+      <div class="flex items-center justify-between gap-2.5 pt-0.5">
+        <button id="dBtnPrev" onclick="dronePrevQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 active:bg-slate-100 disabled:opacity-40 flex items-center gap-1 shadow-sm">
+          ← 上一題
+        </button>
+        <button id="dBtnSubmitExam" onclick="submitDroneExam()" class="hidden px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-sm">
+          交卷計分
+        </button>
+        <button id="dBtnNext" onclick="droneNextQuestion()" class="flex-1 sm:flex-none sm:min-w-[140px] px-5 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 active:bg-teal-800 shadow-sm flex items-center justify-center gap-1">
+          下一題 →
+        </button>
       </div>
     </section>
 
@@ -358,8 +356,8 @@
     </section>
 
     <!-- ==================== [英文文法] 刷題視圖 ==================== -->
-    <section id="engQuizView" class="hidden max-w-xl mx-auto space-y-4 fade-in">
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+    <section id="engQuizView" class="hidden max-w-xl mx-auto space-y-2.5 fade-in">
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80 space-y-1.5">
         <div class="flex items-center justify-between text-xs sm:text-sm">
           <span id="eQuizModeTitle" class="font-bold text-navy-800">第 1 回</span>
           <div class="flex items-center gap-3 font-medium">
@@ -368,36 +366,34 @@
             <span class="text-slate-500"><b id="eQuizProgressText">1 / 20</b></span>
           </div>
         </div>
-        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
           <div id="eQuizProgressBar" class="progress-fill h-full bg-navy-700 rounded-full" style="width: 5%"></div>
         </div>
       </div>
 
-      <div id="eQuestionCard" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-5 fade-in">
+      <div id="eQuestionCard" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5 fade-in">
         <div class="flex items-center justify-between">
-          <span id="eQuestionMeta" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">第 1 回 · Q1</span>
-          <button onclick="toggleEngSingleTrans()" id="eBtnToggleSingleTrans" class="text-xs font-medium text-navy-700 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition">顯示翻譯</button>
+          <span id="eQuestionMeta" class="text-xs font-medium bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">第 1 回 · Q1</span>
+          <button onclick="toggleEngSingleTrans()" id="eBtnToggleSingleTrans" class="text-xs font-medium text-navy-700 hover:bg-slate-100 px-2 py-0.5 rounded-lg transition">顯示翻譯</button>
         </div>
 
-        <div id="eQuestionText" class="text-lg sm:text-xl font-medium text-slate-900 leading-relaxed whitespace-pre-line">Loading...</div>
+        <div id="eQuestionText" class="text-base sm:text-lg font-medium text-slate-900 leading-snug whitespace-pre-line">Loading...</div>
 
-        <div id="eTranslationBox" class="hidden bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed">翻譯載入中...</div>
+        <div id="eTranslationBox" class="hidden bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 text-sm text-slate-700 leading-snug">翻譯載入中...</div>
 
-        <div id="eOptionsContainer" class="space-y-3 pt-1"></div>
+        <div id="eOptionsContainer" class="space-y-2"></div>
 
-        <div id="eFeedbackBox" class="hidden rounded-xl p-3.5 text-sm font-medium flex items-center gap-2"></div>
+        <div id="eFeedbackBox" class="hidden rounded-xl p-2.5 text-sm font-medium flex items-center gap-2"></div>
       </div>
 
-      <!-- 底部固定導覽列（英文文法） -->
-      <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t border-slate-200 z-20">
-        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <button id="eBtnPrev" onclick="engPrevQuestion()" class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
-            ← 上一題
-          </button>
-          <button id="eBtnNext" onclick="engNextQuestion()" class="flex-[1.4] py-3 px-4 rounded-xl font-semibold text-sm bg-navy-800 hover:bg-navy-900 text-white transition">
-            下一題 →
-          </button>
-        </div>
+      <!-- 卡片下方導覽列（英文文法，改為一般文件流，絕不遮擋選項） -->
+      <div class="flex items-center justify-between gap-2.5 pt-0.5">
+        <button id="eBtnPrev" onclick="engPrevQuestion()" class="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
+          ← 上一題
+        </button>
+        <button id="eBtnNext" onclick="engNextQuestion()" class="flex-[1.4] py-2.5 px-4 rounded-xl font-semibold text-sm bg-navy-800 hover:bg-navy-900 text-white transition shadow-sm">
+          下一題 →
+        </button>
       </div>
     </section>
 
@@ -3921,10 +3917,10 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
             }
           }
         }
-        btn.className = `option-card w-full p-4 rounded-2xl border text-left flex items-start gap-3 ${style}`;
+        btn.className = `option-card w-full py-2.5 px-3 rounded-xl border text-left flex items-start gap-2.5 ${style}`;
         btn.innerHTML = `
-          <span class="w-8 h-8 rounded-xl border font-bold text-sm flex items-center justify-center shrink-0 ${badgeStyle}">${letter}</span>
-          <span class="text-base leading-relaxed pt-0.5">${q.options[idx]}</span>
+          <span class="w-6 h-6 rounded-lg border font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}">${letter}</span>
+          <span class="text-sm sm:text-base leading-snug">${q.options[idx]}</span>
         `;
         btn.onclick = () => selectDroneOption(letter);
         container.appendChild(btn);
@@ -4388,8 +4384,8 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
         btn.disabled = chosenAns !== null;
         btn.onclick = () => selectEngAnswer(letter);
 
-        let cls = 'option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3 transition ';
-        let badgeCls = 'w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 ';
+        let cls = 'option-card w-full text-left py-2.5 px-3 rounded-xl border-2 flex items-start gap-2.5 transition ';
+        let badgeCls = 'w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ';
 
         if (chosenAns === null) {
           cls += 'bg-white border-slate-200 hover:border-navy-600 hover:bg-slate-50 text-slate-800';
@@ -4407,7 +4403,7 @@ A、B兩架無人機在同一區域執行任務，A機操作人接到一通重�
           }
         }
         btn.className = cls;
-        btn.innerHTML = `<span class="${badgeCls}">${letter}</span><span class="text-base leading-snug pt-0.5">${optText}</span>`;
+        btn.innerHTML = `<span class="${badgeCls}">${letter}</span><span class="text-sm sm:text-base leading-snug">${optText}</span>`;
         optsEl.appendChild(btn);
       });
 
